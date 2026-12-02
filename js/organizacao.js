@@ -381,7 +381,7 @@ function getGuestPersonCount(g) {
         updateOverviewStats(); updateDashboardSummary();
         initRealtime();
         const hashTab = location.hash.slice(1);
-        const validTabs = ['dashboard', 'tasks', 'guests', 'expenses', 'notes', 'audit', 'analytics', 'suppliers', 'docs', 'home-items'];
+        const validTabs = ['dashboard', 'tasks', 'guests', 'expenses', 'notes', 'audit', 'analytics', 'suppliers', 'docs', 'home-items', 'gallery'];
         switchTab(validTabs.includes(hashTab) ? hashTab : 'dashboard');
         if (window.lucide) lucide.createIcons();
       } catch (err) { console.error("Erro setup:", err); }
@@ -675,7 +675,7 @@ function getGuestPersonCount(g) {
 
     function switchTab(tabId) {
       if (tabId === _currentTab) return;
-      const tabs = ['dashboard', 'tasks', 'guests', 'expenses', 'notes', 'audit', 'analytics', 'suppliers', 'docs', 'home-items'];
+      const tabs = ['dashboard', 'tasks', 'guests', 'expenses', 'notes', 'audit', 'analytics', 'suppliers', 'docs', 'home-items', 'gallery'];
       tabs.forEach(t => {
         const content = document.getElementById(t);
         const btn = document.getElementById(`btn-${t}`);
@@ -702,13 +702,14 @@ function getGuestPersonCount(g) {
       if (tabId === 'suppliers') fetchSuppliers();
       if (tabId === 'notes') fetchMoodLinks();
       if (tabId === 'home-items') fetchHomeItems();
+      if (tabId === 'gallery') initAdminGallery();
       if (tabId === 'audit') fetchLogs();
       if (window.lucide) lucide.createIcons();
     }
 
     window.addEventListener('hashchange', () => {
       const hash = location.hash.slice(1);
-      const validTabs = ['dashboard', 'tasks', 'guests', 'expenses', 'notes', 'audit', 'analytics', 'suppliers', 'docs', 'home-items'];
+      const validTabs = ['dashboard', 'tasks', 'guests', 'expenses', 'notes', 'audit', 'analytics', 'suppliers', 'docs', 'home-items', 'gallery'];
       if (validTabs.includes(hash) && hash !== _currentTab) {
         switchTab(hash);
       }
@@ -2670,3 +2671,133 @@ function getGuestPersonCount(g) {
       }
       setButtonLoading(btn, false);
     };
+
+    // === GALERIA DOS CONVIDADOS & QR CODE ===
+    function getGalleryPublicUrl() {
+      return new URL('galeria.html', window.location.href).href;
+    }
+
+    function initAdminGallery() {
+      const targetUrl = getGalleryPublicUrl();
+      const qrApiUrl = `https://quickchart.io/qr?text=${encodeURIComponent(targetUrl)}&size=500&margin=2&dark=1a1a2e`;
+      const img = document.getElementById('galleryQrImg');
+      const txt = document.getElementById('galleryQrUrlText');
+      if (img && img.src !== qrApiUrl) img.src = qrApiUrl;
+      if (txt) txt.textContent = targetUrl;
+      fetchAdminGallery();
+    }
+
+    window.copyGalleryQrUrl = async function copyGalleryQrUrl() {
+      const ok = await copyToClipboard(getGalleryPublicUrl());
+      showToastGlobal(ok ? 'Link da galeria copiado!' : 'Não foi possível copiar.', ok ? 'success' : 'error');
+    };
+
+    window.downloadGalleryQr = async function downloadGalleryQr() {
+      const targetUrl = getGalleryPublicUrl();
+      const qrApiUrl = `https://quickchart.io/qr?text=${encodeURIComponent(targetUrl)}&size=1000&margin=3&dark=1a1a2e`;
+      try {
+        const res = await fetch(qrApiUrl);
+        if (!res.ok) throw new Error('Falha ao gerar QR Code.');
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = 'qrcode-galeria-casamento.png';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(blobUrl);
+        showToastGlobal('QR Code baixado!', 'success');
+      } catch (err) {
+        console.error('Erro ao baixar QR Code:', err);
+        showToastGlobal('Erro ao baixar QR Code.', 'error');
+      }
+    };
+
+    window.fetchAdminGallery = async function fetchAdminGallery() {
+      if (!supabaseClient) return;
+      const grid = document.getElementById('adminGalleryGrid');
+      const empty = document.getElementById('adminGalleryEmpty');
+      const countEl = document.getElementById('adminGalleryCount');
+      const sizeEl = document.getElementById('adminGallerySize');
+      if (!grid) return;
+
+      const { data, error } = await supabaseClient
+        .from('wedding_photos')
+        .select('id, storage_path, public_url, guest_name, caption, file_size, created_at')
+        .order('created_at', { ascending: false })
+        .limit(500);
+
+      if (error) {
+        console.error('Erro ao carregar galeria no admin:', error);
+        showToastGlobal('Erro ao carregar fotos da galeria.', 'error');
+        return;
+      }
+
+      const photos = data || [];
+      if (countEl) countEl.textContent = String(photos.length);
+      const totalBytes = photos.reduce((acc, p) => acc + (Number(p.file_size) || 0), 0);
+      if (sizeEl) sizeEl.textContent = `${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
+
+      if (photos.length === 0) {
+        grid.innerHTML = '';
+        if (empty) empty.classList.remove('hidden');
+        return;
+      }
+
+      if (empty) empty.classList.add('hidden');
+      grid.innerHTML = photos.map(p => {
+        const safeUrl = sanitizeAttr(p.public_url);
+        const safeId = sanitizeAttr(p.id);
+        const safePath = sanitizeAttr(p.storage_path || '');
+        const safeGuest = sanitizeHTML(p.guest_name || 'Convidado');
+        const safeCaption = sanitizeHTML(p.caption || '');
+        const dateStr = p.created_at
+          ? new Date(p.created_at).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+          : '';
+        return `
+          <div class="bg-white rounded-2xl overflow-hidden border border-slate-200 shadow-sm flex flex-col">
+            <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="block aspect-square bg-slate-100 overflow-hidden">
+              <img src="${safeUrl}" alt="${safeCaption || 'Foto'}" loading="lazy" class="w-full h-full object-cover hover:scale-105 transition duration-300" />
+            </a>
+            <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-vinho truncate">${safeGuest}</p>
+                ${safeCaption ? `<p class="text-[11px] text-slate-600 line-clamp-2">${safeCaption}</p>` : ''}
+                <p class="text-[10px] text-slate-400 mt-0.5">${sanitizeHTML(dateStr)}</p>
+              </div>
+              <button type="button" data-delete-photo-id="${safeId}" data-delete-photo-path="${safePath}"
+                class="w-full py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-semibold transition">
+                Excluir
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      grid.querySelectorAll('[data-delete-photo-id]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          deleteAdminPhoto(btn.dataset.deletePhotoId, btn.dataset.deletePhotoPath);
+        });
+      });
+    };
+
+    async function deleteAdminPhoto(id, storagePath) {
+      if (!id || !supabaseClient) return;
+      if (!confirm('Excluir esta foto permanentemente?')) return;
+      try {
+        if (storagePath) {
+          await supabaseClient.storage.from('wedding-photos').remove([storagePath]);
+        }
+        const { error } = await supabaseClient
+          .from('wedding_photos')
+          .delete()
+          .eq('id', id);
+        if (error) throw error;
+        showToastGlobal('Foto excluída!', 'success');
+        await fetchAdminGallery();
+      } catch (err) {
+        console.error('Erro ao excluir foto:', err);
+        showToastGlobal('Erro ao excluir foto.', 'error');
+      }
+    }
