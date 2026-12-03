@@ -6,14 +6,6 @@ class SiteHeader extends HTMLElement {
     this.style.top = '0';
     this.style.zIndex = '50';
 
-    const now = Date.now();
-    const galleryStart = new Date('2027-02-06T00:00:00-03:00').getTime();
-    const galleryEnd = new Date('2027-02-07T23:59:59-03:00').getTime();
-    const isGalleryWindow = now >= galleryStart && now <= galleryEnd;
-    const galleryNavLink = isGalleryWindow
-      ? '<a href="galeria.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Fotos</a>'
-      : '';
-
     this.innerHTML = `
       <header class="w-full bg-white/95 backdrop-blur-sm border-b border-[#c9a96e]/15">
         <nav class="max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between px-4 py-4 md:py-3 gap-4 md:gap-3">
@@ -23,7 +15,7 @@ class SiteHeader extends HTMLElement {
           <div class="flex items-center gap-2 md:gap-5 text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap py-1 w-full md:w-auto justify-start md:justify-center px-1">
             <a href="index.html#sobre" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Sobre</a>
             <a href="gifts.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Presentes</a>
-            ${galleryNavLink}
+            <a href="galeria.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Fotos</a>
             <a href="index.html#local" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Local</a>
             <a href="faq.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Dúvidas</a>
           </div>

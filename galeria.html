@@ -72,21 +72,35 @@
     <section class="text-center max-w-2xl mx-auto mb-8">
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dourado/15 text-vinho text-xs font-semibold tracking-wider uppercase mb-3">
         <span>📸</span>
-        <span>Álbum dos Convidados</span>
+        <span>Galeria</span>
       </div>
       <h1 class="font-titulo text-4xl md:text-5xl font-bold text-vinho">
         Nossos Momentos Juntos
       </h1>
       <p class="mt-3 text-sm md:text-base text-slate-600">
-        Tirou uma foto especial hoje? Compartilhe aqui para guardarmos cada momento pelos olhos de quem esteve com a gente.
+        O filme e as fotos do civil já estão aqui. No dia do casamento e no dia seguinte, vocês também podem tirar e enviar as fotos de vocês.
       </p>
       <div id="adminPreviewBadge" class="hidden mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-300">
         <span>🔑 Modo Admin ativo — prévia liberada fora da data do evento</span>
       </div>
     </section>
 
-    <!-- Estado Bloqueado (antes do dia ou após o prazo) -->
-    <section id="galleryLocked" class="hidden max-w-xl mx-auto bg-white rounded-3xl shadow-sm border border-dourado/20 p-8 text-center">
+    <section id="officialAlbum" class="space-y-8 mb-10">
+      <div class="max-w-2xl mx-auto">
+        <h2 class="font-titulo text-2xl font-bold text-vinho mb-3">O filme do civil</h2>
+        <video class="w-full rounded-3xl bg-black shadow-sm border border-dourado/20" controls playsinline preload="metadata"
+          poster="img/galeria/foto-01.jpg">
+          <source src="img/galeria/casamento-civil-reel.mp4" type="video/mp4" />
+        </video>
+      </div>
+      <div>
+        <h2 class="font-titulo text-2xl font-bold text-vinho mb-3">Fotos</h2>
+        <div id="officialGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4"></div>
+      </div>
+    </section>
+
+    <!-- Aviso antes do dia ou após o prazo de envio -->
+    <section id="galleryLocked" class="hidden max-w-xl mx-auto bg-white rounded-3xl shadow-sm border border-dourado/20 p-8 text-center mb-10">
       <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-b from-vinho/5 to-dourado/10 border border-dourado/20 flex items-center justify-center mb-5 shadow-inner">
         <svg class="hg-wrapper w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
@@ -166,11 +180,11 @@
       </div>
     </section>
 
-    <!-- Estado Liberado (Dia do casamento + Dia seguinte, ou Admin) -->
+    <!-- Envio só no dia do casamento e no dia seguinte -->
     <section id="galleryUnlocked" class="hidden space-y-8">
 
       <!-- Card de Upload -->
-      <div class="bg-white rounded-3xl shadow-sm border border-dourado/20 p-5 md:p-8 max-w-2xl mx-auto">
+      <div id="uploadCard" class="bg-white rounded-3xl shadow-sm border border-dourado/20 p-5 md:p-8 max-w-2xl mx-auto">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
           <div>
             <label for="guestNameInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">

@@ -1,5 +1,9 @@
 // js/galeria.js — Galeria de fotos dos convidados (dia do casamento + dia seguinte)
 (() => {
+  const OFFICIAL_PHOTOS = Array.from({ length: 10 }, (_, i) =>
+    `img/galeria/foto-${String(i + 1).padStart(2, '0')}.jpg`
+  );
+
   const GALLERY_BUCKET = 'wedding-photos';
   const GALLERY_START_MS = new Date('2027-02-06T00:00:00-03:00').getTime();
   const GALLERY_END_MS = new Date('2027-02-07T23:59:59-03:00').getTime();
@@ -52,9 +56,9 @@
       }
       $('lockedCountdown')?.classList.add('hidden');
     } else {
-      if (titleEl) titleEl.textContent = 'A galeria abre no grande dia!';
+      if (titleEl) titleEl.textContent = 'As fotos de vocês abrem no grande dia!';
       if (msgEl) {
-        msgEl.textContent = 'Este espaço ficará disponível apenas no dia do casamento (06/02/2027) e no dia seguinte (07/02/2027) para vocês compartilharem suas fotos.';
+        msgEl.textContent = 'O filme e as fotos do civil já estão acima. Tirar foto e enviar da galeria fica disponível no dia do casamento (06/02/2027) e no dia seguinte (07/02/2027).';
       }
       startLockedCountdown();
     }
@@ -88,13 +92,43 @@
   function showUnlockedState(windowOpen) {
     const locked = $('galleryLocked');
     const unlocked = $('galleryUnlocked');
+    const upload = $('uploadCard');
     const badge = $('adminPreviewBadge');
     if (locked) locked.classList.add('hidden');
     if (unlocked) unlocked.classList.remove('hidden');
+    if (upload) upload.classList.remove('hidden');
     if (badge) {
       if (isAdminUser && !windowOpen) badge.classList.remove('hidden');
       else badge.classList.add('hidden');
     }
+  }
+
+  function renderOfficialAlbum() {
+    const grid = $('officialGrid');
+    if (!grid) return;
+    grid.innerHTML = OFFICIAL_PHOTOS.map((src, idx) => `
+      <button type="button" data-official-idx="${idx}"
+        class="group relative aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-md transition focus:outline-none focus:ring-2 focus:ring-dourado">
+        <img src="${src}" alt="Foto do casamento civil" loading="lazy"
+          class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
+      </button>
+    `).join('');
+  }
+
+  function openOfficialLightbox(idx) {
+    const src = OFFICIAL_PHOTOS[idx];
+    if (!src) return;
+    activeLightboxPhoto = null;
+    const modal = $('photoLightbox');
+    const img = $('lightboxImg');
+    const cap = $('lightboxCaption');
+    const meta = $('lightboxMeta');
+    const adminActions = $('lightboxAdminActions');
+    if (img) img.src = src;
+    if (cap) cap.textContent = '';
+    if (meta) meta.textContent = 'Casamento civil';
+    if (adminActions) adminActions.classList.add('hidden');
+    if (modal) modal.classList.remove('hidden');
   }
 
   // Compressão client-side via <canvas> para economizar banda e Storage
@@ -472,6 +506,12 @@
 
     $('btnRefreshGallery')?.addEventListener('click', fetchGalleryPhotos);
 
+    $('officialGrid')?.addEventListener('click', (e) => {
+      const card = e.target.closest('[data-official-idx]');
+      if (!card) return;
+      openOfficialLightbox(Number(card.dataset.officialIdx));
+    });
+
     $('galleryGrid')?.addEventListener('click', (e) => {
       const card = e.target.closest('[data-photo-idx]');
       if (!card) return;
@@ -492,13 +532,20 @@
     const windowOpen = isGalleryWindowOpen();
     isAdminUser = await checkAdminSession();
 
+    renderOfficialAlbum();
+    bindEvents();
+
     if (!windowOpen && !isAdminUser) {
       showLockedState();
+      const unlocked = $('galleryUnlocked');
+      const upload = $('uploadCard');
+      if (upload) upload.classList.add('hidden');
+      if (Date.now() > GALLERY_END_MS && unlocked) unlocked.classList.remove('hidden');
+      if (Date.now() > GALLERY_END_MS) await fetchGalleryPhotos();
       return;
     }
 
     showUnlockedState(windowOpen);
-    bindEvents();
     await fetchGalleryPhotos();
   }
 
