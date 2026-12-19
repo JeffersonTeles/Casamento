@@ -54,7 +54,7 @@ export default async function handler(request, response) {
   try {
     // Expande short URLs (s.shopee.com.br, shp.ee, etc.) seguindo o redirect manualmente
     let fetchUrl = url;
-    if (/^https?:\/\/(s\.shopee\.com\.br|shp\.ee)\b/i.test(parsedUrl.hostname)) {
+    if (/^https?:\/\/(meli\.la|s\.shopee\.com\.br|shp\.ee)\b/i.test(parsedUrl.hostname)) {
       try {
         const headRes = await fetch(url, {
           method: 'GET',
