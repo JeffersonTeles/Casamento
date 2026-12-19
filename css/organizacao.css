@@ -72,7 +72,7 @@ input:focus, select:focus { border-color: var(--dourado) !important; box-shadow:
 
 /* Mobile Premium Fixes */
 @media (max-width: 768px) {
-  body { padding-bottom: 80px; }
+  body { padding-bottom: calc(7.5rem + env(safe-area-inset-bottom)); }
   .item-card { flex-direction: column !important; align-items: flex-start !important; gap: 1rem !important; padding: 1.25rem !important; }
   .item-card > div:last-child { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
   .item-card > div:last-child button { width: 100%; justify-content: center; height: 44px; }
@@ -96,6 +96,34 @@ input:focus, select:focus { border-color: var(--dourado) !important; box-shadow:
     min-height: 44px !important;
     font-size: 0.75rem !important;
   }
+
+  /* Navegação mobile em grade: evita a faixa horizontal rolável. */
+  #mobileBottomNav {
+    padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+  }
+  .mobile-nav-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.15rem;
+    width: 100%;
+  }
+  .mobile-nav-grid > button {
+    min-width: 0;
+    width: 100%;
+    height: 3.25rem;
+    padding: 0.3rem 0.1rem !important;
+    gap: 0.15rem;
+    justify-content: center;
+  }
+  .mobile-nav-grid > button i { width: 1.15rem; height: 1.15rem; }
+  .mobile-nav-grid > button span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.58rem !important;
+    letter-spacing: -0.02em;
+  }
 }
 /* FAB Styles - Global */
 .fab-container { position: fixed; bottom: 2rem; right: 2rem; z-index: 100; display: flex; flex-direction: column; align-items: flex-end; gap: 1rem; }
@@ -110,7 +138,7 @@ input:focus, select:focus { border-color: var(--dourado) !important; box-shadow:
 .fab-icon { width: 44px; height: 44px; border-radius: 50%; background: white; color: var(--vinho); display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 12px rgba(0,0,0,0.1); border: 1px solid rgba(201, 169, 110, 0.15); }
 
 @media (max-width: 768px) {
-  .fab-container { bottom: 1.5rem; right: 1.5rem; }
+  .fab-container { bottom: calc(7rem + env(safe-area-inset-bottom)); right: 1rem; }
   .fab-main { width: 56px; height: 56px; }
 }
 
