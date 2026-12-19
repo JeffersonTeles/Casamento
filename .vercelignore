@@ -1,0 +1,13 @@
+# Nada disso vai para o site publicado.
+# O build continua funcionando: build-config.js, src/ e tailwind.config.js
+# são necessários em tempo de build e por isso NÃO estão listados aqui.
+
+# Documentação interna (auditoria, roadmap, README)
+*.md
+
+# Banco de dados: schema, políticas de RLS e migrations
+db/
+supabase/
+
+# Projeto do vídeo de divulgação (assets pesados, não vai para produção)
+motion/

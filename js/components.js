@@ -12,12 +12,12 @@ class SiteHeader extends HTMLElement {
           <a href="index.html" class="flex items-center gap-2">
             <span class="font-titulo text-2xl text-[#1a1a2e]">Jefferson &amp; Beatriz</span>
           </a>
-          <div class="flex items-center gap-2 md:gap-5 text-xs font-semibold overflow-x-auto no-scrollbar whitespace-nowrap py-1 w-full md:w-auto justify-start md:justify-center px-1">
-            <a href="index.html#sobre" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Sobre</a>
-            <a href="gifts.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Presentes</a>
-            <a href="galeria.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Fotos</a>
-            <a href="index.html#local" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Local</a>
-            <a href="faq.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-3 rounded-lg">Dúvidas</a>
+          <div class="flex flex-nowrap items-center gap-0 md:gap-5 text-xs font-semibold whitespace-nowrap py-1 w-full md:w-auto justify-center px-1">
+            <a href="index.html#sobre" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-1 min-[390px]:px-3.5 md:px-3 rounded-lg">Sobre</a>
+            <a href="gifts.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-1 min-[390px]:px-3.5 md:px-3 rounded-lg">Presentes</a>
+            <a href="galeria.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-1 min-[390px]:px-3.5 md:px-3 rounded-lg">Fotos</a>
+            <a href="index.html#local" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-1 min-[390px]:px-3.5 md:px-3 rounded-lg">Local</a>
+            <a href="faq.html" class="nav-link text-[#1a1a2e]/70 hover:text-[#1a1a2e] hover:bg-[#1a1a2e]/5 transition-all py-2 px-1 min-[390px]:px-3.5 md:px-3 rounded-lg">Dúvidas</a>
           </div>
         </nav>
       </header>

@@ -23,4 +23,28 @@
   .card-base {
     @apply bg-white/95 backdrop-blur-md border border-slate-100 shadow-sm rounded-[1.2rem] p-5 md:p-6;
   }
+
+  /* Moldura fina dourada + sombra suave para fotos */
+  .foto-moldura {
+    border: 1px solid rgba(201, 169, 110, 0.55);
+    box-shadow:
+      0 14px 30px -20px rgba(26, 26, 46, 0.45),
+      0 2px 6px rgba(26, 26, 46, 0.06);
+  }
+}
+
+/* Textura de papel: grão bem sutil sobre a página inteira */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+}
+
+@media print {
+  body::after { display: none; }
 }

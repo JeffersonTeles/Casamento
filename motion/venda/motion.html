@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Site de casamento — 30s</title>
+<!--
+  VÍDEO DE VENDA DO SITE · 1080x1920 · 30fps · 30s
+
+  Toda a animação deriva de window.seek(t) — não há CSS @keyframes,
+  então cada frame é determinístico.
+
+  Revisar:
+    motion.html           -> toca em loop
+    motion.html?t=12.5    -> congela em 12,5s
+
+  Renderizar:
+    python3 render.py                     -> out/site-9x16.mp4 (com trilha)
+    python3 render.py --preview 2 6 10    -> stills
+-->
+<style>
+  @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 300 700;
+    src: url('../../fonts/cormorant-garamond-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: italic; font-weight: 300 700;
+    src: url('../../fonts/cormorant-garamond-italic-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Mont'; font-style: normal; font-weight: 300 700;
+    src: url('../../fonts/montserrat-latin.woff2') format('woff2'); }
+
+  :root {
+    --champ: #fafaf8;
+    --champ-2: #f1ebe2;
+    --vinho: #1a1a2e;
+    --ink: #1c1c2e;
+    --ink-soft: #4b4b60;
+    --gold: #c9a96e;
+    --gold-soft: #ddc79f;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--champ); }
+
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    font-family: 'Cormorant', serif; color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ---------------- cenas ---------------- */
+  .scene { position: absolute; inset: 0; opacity: 0; will-change: opacity, transform; }
+  .light { background: radial-gradient(115% 75% at 50% 6%, #ffffff 0%, var(--champ) 44%, var(--champ-2) 100%); }
+  .dark  { background: radial-gradient(92% 68% at 50% 20%, #2a2a45 0%, var(--vinho) 55%, #0f0f18 100%); }
+
+  .glow {
+    position: absolute; left: 50%; top: 560px; width: 1200px; height: 1200px;
+    margin-left: -600px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,169,110,.16) 0%, rgba(201,169,110,0) 62%);
+  }
+
+  .frame { position: absolute; inset: 58px; border: 1.5px solid rgba(201,169,110,.42); }
+
+  #veil { position: absolute; inset: 0; background: #0b0b12; z-index: 99; pointer-events: none; }
+
+  /* ---------------- tipografia ---------------- */
+  .block { position: absolute; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; }
+
+  .eyebrow {
+    font-family: 'Mont', sans-serif; font-weight: 500; font-size: 24px;
+    letter-spacing: .40em; text-transform: uppercase; text-align: center;
+    padding-left: .40em; color: var(--gold);
+  }
+  .h {
+    font-family: 'Cormorant', serif; font-weight: 400;
+    font-size: 100px; line-height: 1.04; letter-spacing: .005em; text-align: center;
+  }
+  .h em { font-style: italic; color: var(--gold); }
+  .h.onDark { color: #fdfcf9; }
+  .sub {
+    font-family: 'Mont', sans-serif; font-weight: 400; font-size: 27px;
+    line-height: 1.65; letter-spacing: .01em; text-align: center;
+    color: var(--ink-soft); max-width: 760px;
+  }
+  .sub.onDark { color: rgba(253,252,249,.68); }
+  .rule { width: 150px; height: 1px;
+    background: linear-gradient(90deg, rgba(201,169,110,0), var(--gold), rgba(201,169,110,0)); }
+
+  /* ---------------- celular ---------------- */
+  .phone {
+    position: absolute; left: 50%; margin-left: -350px; top: 640px;
+    width: 700px; height: 1468px; padding: 16px; border-radius: 72px;
+    background: linear-gradient(152deg, #4a4a68 0%, #23233a 30%, #15151f 62%, #3b3b56 100%);
+    box-shadow:
+      0 70px 120px -50px rgba(26,26,46,.55),
+      0 16px 40px rgba(26,26,46,.18),
+      inset 0 0 0 1px rgba(201,169,110,.35),
+      inset 0 0 0 2px rgba(255,255,255,.06);
+  }
+  .phone .screen {
+    position: relative; width: 668px; height: 1436px; border-radius: 58px;
+    overflow: hidden; background: #fff;
+  }
+  .phone .shot { position: absolute; top: 0; left: 0; width: 668px; display: block; }
+
+  .phone.sm {
+    width: 448px; height: 942px; margin-left: -224px; padding: 11px; border-radius: 48px;
+  }
+  .phone.sm .screen { width: 426px; height: 920px; border-radius: 38px; }
+  .phone.sm .shot { width: 426px; }
+
+  /* ---------------- navegador ---------------- */
+  .browser {
+    position: absolute; left: 50%; margin-left: -470px; top: 600px; width: 940px;
+    border-radius: 20px; overflow: hidden; background: #fff;
+    border: 1px solid rgba(26,26,46,.10);
+    box-shadow: 0 70px 120px -50px rgba(26,26,46,.42), 0 12px 34px rgba(26,26,46,.10);
+  }
+  .bar {
+    height: 58px; display: flex; align-items: center; gap: 9px; padding: 0 22px;
+    background: #efeae3; border-bottom: 1px solid rgba(26,26,46,.07);
+  }
+  .dot { width: 13px; height: 13px; border-radius: 50%; background: #d5cec2; }
+  .addr {
+    margin-left: 14px; flex: 1; height: 32px; border-radius: 16px; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Mont', sans-serif; font-size: 18px; letter-spacing: .02em; color: #6e6e80;
+  }
+  .viewport { width: 940px; height: 588px; overflow: hidden; }
+  .viewport img { width: 940px; display: block; }
+
+  /* ---------------- CTA ---------------- */
+  #qrCard {
+    width: 366px; height: 366px; border-radius: 26px; background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 40px 90px -40px rgba(0,0,0,.55);
+  }
+  #qrCard img { width: 300px; height: 300px; display: block; }
+  .url { font-family: 'Mont', sans-serif; font-size: 30px; letter-spacing: .04em; color: #fdfcf9; }
+  .wa {
+    font-family: 'Mont', sans-serif; font-size: 28px; letter-spacing: .01em;
+    color: var(--gold-soft);
+  }
+  .foot {
+    font-family: 'Mont', sans-serif; font-size: 22px; letter-spacing: .22em;
+    text-transform: uppercase; color: rgba(253,252,249,.38); padding-left: .22em;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="veil"></div>
+
+  <!-- ================= cena 1 ================= -->
+  <section class="scene dark" id="s1">
+    <div class="frame"></div>
+    <div class="block" style="top:250px">
+      <div id="e1" class="eyebrow">Site de casamento</div>
+    </div>
+    <div class="block" style="top:316px">
+      <div id="h1" class="h onDark">Um site inteiro<br />para um <em>único dia</em>.</div>
+    </div>
+    <div class="block" style="top:600px">
+      <div id="r1" class="rule"></div>
+    </div>
+    <div class="block" style="top:646px">
+      <div id="t1" class="sub onDark">Tudo o que os convidados precisam,<br />em um link só.</div>
+    </div>
+
+    <div class="phone" id="p1" style="top:820px">
+      <div class="screen"><img class="shot" id="shot1" src="assets/site/m-home.png" alt="" /></div>
+    </div>
+  </section>
+
+  <!-- ================= cena 2 ================= -->
+  <section class="scene light" id="s2">
+    <div class="glow"></div>
+    <div class="block" style="top:188px">
+      <div id="e2" class="eyebrow">Contagem regressiva</div>
+    </div>
+    <div class="block" style="top:252px">
+      <div id="h2" class="h">Cada dia<br /><em>mais perto</em>.</div>
+    </div>
+    <div class="block" style="top:468px">
+      <div id="t2" class="sub">O tempo passa na tela<br />de quem você ama.</div>
+    </div>
+
+    <div class="phone" id="p2">
+      <div class="screen"><img class="shot" id="shot2" src="assets/site/m-home.png" alt="" /></div>
+    </div>
+  </section>
+
+  <!-- ================= cena 3 ================= -->
+  <section class="scene light" id="s3">
+    <div class="glow"></div>
+    <div class="block" style="top:188px">
+      <div id="e3" class="eyebrow">Galeria</div>
+    </div>
+    <div class="block" style="top:252px">
+      <div id="h3" class="h">Civil, religioso<br />e os <em>convidados</em>.</div>
+    </div>
+    <div class="block" style="top:468px">
+      <div id="t3" class="sub">As fotos enviadas pelos convidados<br />só se abrem no dia.</div>
+    </div>
+
+    <div class="phone" id="p3">
+      <div class="screen"><img class="shot" id="shot3" src="assets/site/m-galeria.png" alt="" /></div>
+    </div>
+  </section>
+
+  <!-- ================= cena 4 ================= -->
+  <section class="scene light" id="s4">
+    <div class="glow"></div>
+    <div class="block" style="top:188px">
+      <div id="e4" class="eyebrow">Lista de presentes</div>
+    </div>
+    <div class="block" style="top:252px">
+      <div id="h4" class="h">PIX e cartão<br /><em>em até 12x</em>.</div>
+    </div>
+    <div class="block" style="top:468px">
+      <div id="t4" class="sub">Cotas de lua de mel e itens<br />para o novo lar.</div>
+    </div>
+
+    <div class="phone" id="p4">
+      <div class="screen"><img class="shot" id="shot4" src="assets/site/m-gifts.png" alt="" /></div>
+    </div>
+  </section>
+
+  <!-- ================= cena 5 ================= -->
+  <section class="scene light" id="s5">
+    <div class="glow"></div>
+    <div class="block" style="top:188px">
+      <div id="e5" class="eyebrow">Convite individual</div>
+    </div>
+    <div class="block" style="top:252px">
+      <div id="h5" class="h">Cada convidado<br />recebe <em>o seu</em>.</div>
+    </div>
+    <div class="block" style="top:468px">
+      <div id="t5" class="sub">Confirmação de presença por link,<br />sem instalar aplicativo.</div>
+    </div>
+
+    <div class="phone" id="p5">
+      <div class="screen"><img class="shot" id="shot5" src="assets/site/m-convite.png" alt="" /></div>
+    </div>
+  </section>
+
+  <!-- ================= cena 6 ================= -->
+  <section class="scene light" id="s6">
+    <div class="glow"></div>
+    <div class="block" style="top:188px">
+      <div id="e6" class="eyebrow">No celular e no computador</div>
+    </div>
+    <div class="block" style="top:252px">
+      <div id="h6" class="h">O mesmo cuidado<br />em <em>qualquer tela</em>.</div>
+    </div>
+    <div class="block" style="top:468px">
+      <div id="t6" class="sub">Abre no navegador.<br />Não precisa instalar nada.</div>
+    </div>
+
+    <div class="browser" id="br6">
+      <div class="bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <div class="addr">casamento-ten-rho.vercel.app</div>
+      </div>
+      <div class="viewport"><img src="assets/ui/desktop-home.png" alt="" /></div>
+    </div>
+
+    <div class="phone sm" id="p6" style="top:1230px">
+      <div class="screen"><img class="shot" id="shot6" src="assets/site/m-home.png" alt="" /></div>
+    </div>
+  </section>
+
+  <!-- ================= cena 7 ================= -->
+  <section class="scene dark" id="s7">
+    <div class="frame"></div>
+    <div class="block" style="top:214px">
+      <div id="e7" class="eyebrow">Veja o site completo</div>
+    </div>
+    <div class="block" style="top:278px">
+      <div id="h7" class="h onDark">Quer um<br /><em>site assim</em>?</div>
+    </div>
+    <div class="block" style="top:572px">
+      <div id="qr7" class="qr"><div id="qrCard"><img src="assets/ui/qr.png" alt="QR code do site" /></div></div>
+    </div>
+    <div class="block" style="top:1000px">
+      <div id="u7" class="url">casamento-ten-rho.vercel.app</div>
+    </div>
+    <div class="block" style="top:1070px">
+      <div id="t7" class="sub onDark">Programação, galeria, presentes<br />e convite — tudo em um link.</div>
+    </div>
+    <div class="block" style="top:1232px">
+      <div id="r7" class="rule"></div>
+    </div>
+    <div class="block" style="top:1284px">
+      <div id="w7" class="wa">Fale comigo no WhatsApp · (44) 99927-7915</div>
+    </div>
+    <div class="block" style="top:1392px">
+      <img id="fl7" src="assets/ui/flourish-gold.png" style="width:230px" alt="" />
+    </div>
+    <div class="block" style="top:1680px">
+      <div id="fim7" class="foot">Feito sob medida, do convite ao obrigado.</div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* =========================================================
+   ENGINE — tudo deriva de t (segundos)
+   ========================================================= */
+const DURATION = 30.0;
+const K = 668 / 1170;          // largura da captura -> tela do celular
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeOutQuint = x => 1 - Math.pow(1 - x, 5);
+const easeInOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+const prog = (t, a, b, ease = smooth) => ease(clamp((t - a) / (b - a)));
+
+const $ = id => document.getElementById(id);
+const els = {};
+['veil','s1','s2','s3','s4','s5','s6','s7','e1','h1','r1','t1','p1','shot1',
+ 'e2','h2','t2','p2','shot2','e3','h3','t3','p3','shot3',
+ 'e4','h4','t4','p4','shot4','e5','h5','t5','p5','shot5',
+ 'e6','h6','t6','br6','p6','shot6','e7','h7','qr7','qrCard','u7','t7','r7','w7','fl7','fim7']
+ .forEach(id => els[id] = $(id));
+
+// cenas: [início, fim]
+const SCENES = [
+  [els.s1, 0, 4], [els.s2, 4, 8], [els.s3, 8, 12],
+  [els.s4, 12, 16], [els.s5, 16, 20], [els.s6, 20, 24], [els.s7, 24, 30],
+];
+const FADE = 0.34;   // metade do crossfade
+
+function place(el, { o, x, y, s } = {}) {
+  if (!el) return;
+  if (o !== undefined) el.style.opacity = o;
+  const tr = [];
+  if (x !== undefined || y !== undefined) tr.push(`translate(${x || 0}px, ${y || 0}px)`);
+  if (s !== undefined) tr.push(`scale(${s})`);
+  if (tr.length) el.style.transform = tr.join(' ');
+}
+
+// elemento já posto no corte (sem animação de entrada)
+function hold(el) {
+  if (!el) return;
+  el.style.opacity = 1;
+  el.style.transform = 'none';
+}
+
+// entrada padrão de texto: sobe 22px e aparece
+function enter(el, lt, delay, dur = 0.55, step = 22) {
+  const p = prog(lt, delay, delay + dur, easeOutCubic);
+  place(el, { o: p.toFixed(3), y: (step * (1 - p)).toFixed(1) });
+  return p;
+}
+
+function seek(t) {
+  t = clamp(t, 0, DURATION);
+
+  // ---------- corte seco entre cenas (sem crossfade: fantasma) ----------
+  SCENES.forEach(([el, a, b], i) => {
+    const last = i === SCENES.length - 1;
+    const on = t >= a && (last ? t <= b : t < b);
+    el.style.opacity = on ? 1 : 0;
+    el.style.zIndex = on ? 10 : i;
+  });
+
+  els.veil.style.opacity = (1 - prog(t, 0.02, 0.5, easeOutCubic)).toFixed(4);
+
+  /* ================= 1 · 0 – 4s ================= */
+  {
+    const lt = t;
+    enter(els.e1, lt, 0.10, 0.55, 14);
+    enter(els.h1, lt, 0.20, 0.70, 26);
+    const rp = prog(lt, 0.62, 1.10, easeInOutCubic);
+    els.r1.style.transform = `scaleX(${rp.toFixed(3)})`;
+    els.r1.style.opacity = rp.toFixed(3);
+    enter(els.t1, lt, 0.80, 0.60, 16);
+
+    // celular sobe e assenta
+    const p = prog(lt, 0.72, 1.72, easeOutQuint);
+    const drift = prog(lt, 1.72, 4.0, smooth);
+    place(els.p1, { o: Math.min(1, p * 1.6).toFixed(3), y: (150 * (1 - p)).toFixed(1), s: (0.955 + 0.045 * p).toFixed(4) });
+    // dentro da tela: leve parallax na arte
+    els.shot1.style.transform = `translateY(${(-26 * drift).toFixed(1)}px) scale(${(1 + 0.012 * drift).toFixed(4)})`;
+  }
+
+  /* ================= 2 · 4 – 8s ================= */
+  {
+    const lt = t - 4;
+    enter(els.e2, lt, 0.00, 0.34, 12);
+    enter(els.h2, lt, 0.08, 0.40, 20);
+    enter(els.t2, lt, 0.22, 0.36, 14);
+
+    hold(els.p2);
+    const sc = prog(lt, 0.0, 4.0, smooth);
+    els.shot2.style.transform = `translateY(${(-(3880 + 90 * sc) * K).toFixed(1)}px)`;
+  }
+
+  /* ================= 3 · 8 – 12s ================= */
+  {
+    const lt = t - 8;
+    enter(els.e3, lt, 0.00, 0.34, 12);
+    enter(els.h3, lt, 0.08, 0.40, 20);
+    enter(els.t3, lt, 0.22, 0.36, 14);
+
+    hold(els.p3);
+    // rola da barra de abas até a grade de fotos, depois assenta
+    const roll = prog(lt, 0.35, 2.30, easeInOutCubic);
+    const drift = prog(lt, 2.30, 4.0, smooth);
+    els.shot3.style.transform = `translateY(${(-(1090 + 1915 * roll + 25 * drift) * K).toFixed(1)}px)`;
+  }
+
+  /* ================= 4 · 12 – 16s ================= */
+  {
+    const lt = t - 12;
+    enter(els.e4, lt, 0.00, 0.34, 12);
+    enter(els.h4, lt, 0.08, 0.40, 20);
+    enter(els.t4, lt, 0.22, 0.36, 14);
+
+    hold(els.p4);
+    const sc = prog(lt, 0.0, 4.0, smooth);
+    els.shot4.style.transform = `translateY(${(-(1560 + 170 * sc) * K).toFixed(1)}px)`;
+  }
+
+  /* ================= 5 · 16 – 20s ================= */
+  {
+    const lt = t - 16;
+    enter(els.e5, lt, 0.00, 0.34, 12);
+    enter(els.h5, lt, 0.08, 0.40, 20);
+    enter(els.t5, lt, 0.22, 0.36, 14);
+
+    hold(els.p5);
+    const sc = prog(lt, 0.6, 4.0, smooth);
+    els.shot5.style.transform = `translateY(${(-10 * sc).toFixed(1)}px)`;
+  }
+
+  /* ================= 6 · 20 – 24s ================= */
+  {
+    const lt = t - 20;
+    enter(els.e6, lt, 0.00, 0.34, 12);
+    enter(els.h6, lt, 0.08, 0.40, 20);
+    enter(els.t6, lt, 0.22, 0.36, 14);
+
+    // navegador entra no corte; celular entra depois, por cima
+    const bd = prog(lt, 0.0, 4.0, smooth);
+    place(els.br6, { o: 1, y: (-6 * bd).toFixed(1), s: 1 });
+    const q = prog(lt, 0.30, 0.95, easeOutQuint);
+    const qd = prog(lt, 0.95, 4.0, smooth);
+    place(els.p6, {
+      o: Math.min(1, q * 1.7).toFixed(3),
+      y: (140 * (1 - q) - 16 * qd).toFixed(1),
+      s: (0.94 + 0.06 * q).toFixed(4),
+    });
+    els.shot6.style.transform = `translateY(${(-(3880 + 120 * qd) * K).toFixed(1)}px)`;
+  }
+
+  /* ================= 7 · 24 – 30s ================= */
+  {
+    const lt = t - 24;
+    // no impacto da música, o cartão final já está posto
+    hold(els.e7);
+    hold(els.h7);
+    const q = prog(lt, 0.10, 0.55, easeOutCubic);
+    place(els.qr7, { o: q.toFixed(3), y: (26 * (1 - q)).toFixed(1), s: (0.955 + 0.045 * q).toFixed(4) });
+    enter(els.u7, lt, 0.28, 0.34, 12);
+    enter(els.t7, lt, 0.40, 0.36, 12);
+    const rp = prog(lt, 0.55, 0.95, easeInOutCubic);
+    els.r7.style.transform = `scaleX(${rp.toFixed(3)})`;
+    els.r7.style.opacity = rp.toFixed(3);
+    enter(els.w7, lt, 0.68, 0.36, 12);
+    const fp = prog(lt, 0.85, 1.25, easeOutCubic);
+    place(els.fl7, { o: fp.toFixed(3), s: (0.96 + 0.04 * fp).toFixed(4) });
+    enter(els.fim7, lt, 1.15, 0.6, 10);
+  }
+}
+
+window.seek = seek;
+window.DURATION = DURATION;
+
+const params = new URLSearchParams(location.search);
+if (params.has('t')) {
+  document.fonts.ready.then(() => seek(parseFloat(params.get('t'))));
+} else if (!params.has('render')) {
+  let t0 = null;
+  const loop = now => {
+    if (t0 === null) t0 = now;
+    seek(((now - t0) / 1000) % DURATION);
+    requestAnimationFrame(loop);
+  };
+  document.fonts.ready.then(() => requestAnimationFrame(loop));
+}
+
+document.fonts.ready.then(() => {
+  const imgs = [...document.images];
+  Promise.all(imgs.map(i => i.complete ? Promise.resolve() : new Promise(r => { i.onload = i.onerror = r; })))
+    .then(() => { window.__ready = true; });
+});
+</script>
+</body>
+</html>

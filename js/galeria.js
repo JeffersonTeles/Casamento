@@ -1,29 +1,239 @@
-// js/galeria.js — Galeria de fotos dos convidados (dia do casamento + dia seguinte)
+// js/galeria.js — Galeria de fotos: civil, religioso e fotos dos convidados
 (() => {
-  const OFFICIAL_PHOTOS = Array.from({ length: 10 }, (_, i) =>
-    `img/galeria/foto-${String(i + 1).padStart(2, '0')}.jpg`
-  );
+  // Dimensões (largura x altura) das fotos otimizadas do civil.
+  // Usadas para reservar o espaço e evitar "pulos" no mosaico durante o carregamento.
+  const CIVIL_DIMENSIONS = [
+    [1400, 932], [1400, 931], [1400, 931], [1400, 931], [1400, 931], [1400, 932],
+    [1400, 931], [1400, 931], [1400, 932], [1400, 932], [1400, 931], [931, 1400],
+    [1400, 932], [1400, 931], [1400, 931], [1400, 931], [1400, 931], [1400, 932],
+    [1400, 932], [1400, 932], [1400, 931], [1400, 931], [1400, 931], [1400, 931],
+    [1400, 931], [1400, 931], [1400, 932], [1400, 931], [1400, 932], [1400, 932],
+    [1400, 932], [1400, 931], [1400, 932], [1400, 932], [1400, 932], [1400, 931],
+    [1400, 931], [1400, 931], [1400, 932], [1400, 931], [1400, 931], [1400, 931],
+    [1400, 932], [1400, 931], [1400, 931], [1400, 931], [1400, 931], [1400, 931],
+    [1400, 932], [1400, 932], [1400, 932], [1400, 931], [1400, 931], [1400, 931],
+    [1400, 931], [1400, 931], [1400, 932], [1400, 931], [1400, 932], [1400, 932],
+    [1400, 931], [1400, 931], [1400, 931], [1400, 931], [931, 1400], [1400, 931],
+    [931, 1400], [1400, 931], [1400, 931], [931, 1400], [1400, 932], [1400, 932],
+    [1400, 931], [1400, 931], [1400, 931], [1400, 931], [1400, 931], [1400, 931],
+    [1400, 931], [1400, 931], [1400, 932], [1400, 932], [1400, 931],
+  ];
+
+  const CIVIL_PHOTOS = CIVIL_DIMENSIONS.map(([w, h], i) => {
+    const n = String(i + 1).padStart(2, '0');
+    return {
+      w,
+      h,
+      thumb: `img/galeria/civil/thumb/${n}.jpg`,
+      full: `img/galeria/civil/full/${n}.jpg`,
+    };
+  });
+
+  const TOTAL_CIVIL = CIVIL_PHOTOS.length;
 
   const GALLERY_BUCKET = 'wedding-photos';
   const GALLERY_START_MS = new Date('2027-02-06T00:00:00-03:00').getTime();
   const GALLERY_END_MS = new Date('2027-02-07T23:59:59-03:00').getTime();
+  const WEDDING_MS = new Date('2027-02-06T08:00:00-03:00').getTime();
   const MAX_IMAGE_DIMENSION = 1600;
   const JPEG_QUALITY = 0.82;
   const MAX_FILES_PER_BATCH = 10;
   const UPLOAD_COOLDOWN_KEY = 'gallery_upload_timestamps';
   const MAX_UPLOADS_PER_WINDOW = 20;
   const UPLOAD_WINDOW_MS = 5 * 60 * 1000;
+  const TAB_IDS = ['civil', 'religioso', 'convidados'];
 
   let isAdminUser = false;
   let loadedPhotos = [];
   let activeLightboxPhoto = null;
   let isUploading = false;
+  let weddingTimer = null;
 
   const $ = (id) => document.getElementById(id);
 
   function isGalleryWindowOpen() {
     const now = Date.now();
     return now >= GALLERY_START_MS && now <= GALLERY_END_MS;
+  }
+
+  // === ABAS ===
+  function activateTab(name, { updateHash = true, scroll = true } = {}) {
+    if (!TAB_IDS.includes(name)) name = 'civil';
+
+    document.querySelectorAll('.gal-tab').forEach((btn) => {
+      const selected = btn.dataset.tabTarget === name;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
+    });
+
+    TAB_IDS.forEach((tabName) => {
+      const panel = $(`panel-${tabName}`);
+      if (panel) panel.hidden = tabName !== name;
+    });
+
+    if (updateHash) {
+      history.replaceState(null, '', `#${name}`);
+    }
+
+    if (scroll && updateHash) {
+      document.querySelector('.gal-tabs')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    if (name === 'religioso') startWeddingCountdown();
+    if (name === 'convidados' && Date.now() > GALLERY_END_MS) fetchGalleryPhotos();
+  }
+
+  function initTabs() {
+    const hashTab = (window.location.hash || '').replace('#', '');
+    // No dia do casamento (janela de envio aberta), a aba de envio abre primeiro.
+    const initial = TAB_IDS.includes(hashTab)
+      ? hashTab
+      : (isGalleryWindowOpen() ? 'convidados' : 'civil');
+
+    activateTab(initial, { updateHash: false, scroll: false });
+
+    // Ao cair direto no envio de fotos, sobe a tela até as abas para o cartão
+    // de upload ser a primeira coisa visível, sem precisar rolar.
+    if (initial === 'convidados') {
+      const jumpToUpload = () => {
+        document.querySelector('.gal-tabs')?.scrollIntoView({ block: 'start' });
+      };
+      requestAnimationFrame(jumpToUpload);
+      // Fontes/cabeçalho podem mudar de altura depois do primeiro paint; reposiciona.
+      document.fonts?.ready.then(jumpToUpload);
+    }
+
+    document.querySelectorAll('.gal-tab').forEach((btn) => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.tabTarget));
+    });
+
+    document.querySelectorAll('[data-goto-tab]').forEach((btn) => {
+      btn.addEventListener('click', () => activateTab(btn.dataset.gotoTab));
+    });
+
+    window.addEventListener('hashchange', () => {
+      const name = (window.location.hash || '').replace('#', '');
+      activateTab(name, { updateHash: false, scroll: false });
+    });
+  }
+
+  // === CONTAGEM REGRESSIVA DO RELIGIOSO ===
+  function startWeddingCountdown() {
+    if (weddingTimer || !$('relCountdown')) return;
+
+    const note = $('relCountdownNote');
+    const set = (id, value) => {
+      const el = $(id);
+      if (el) el.textContent = value;
+    };
+
+    const tick = () => {
+      const diff = WEDDING_MS - Date.now();
+
+      if (diff <= 0) {
+        set('relDays', '00');
+        set('relHours', '00');
+        set('relMins', '00');
+        set('relSecs', '00');
+        if (note) note.textContent = 'É hoje! Que comece a nossa história.';
+        if (weddingTimer) {
+          clearInterval(weddingTimer);
+          weddingTimer = null;
+        }
+        return;
+      }
+
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+      set('relDays', String(days));
+      set('relHours', String(hours).padStart(2, '0'));
+      set('relMins', String(mins).padStart(2, '0'));
+      set('relSecs', String(secs).padStart(2, '0'));
+
+      if (note) {
+        note.textContent = days > 1
+          ? `Faltam ${days} dias para o nosso “sim”.`
+          : 'Falta pouco para o nosso “sim”.';
+      }
+    };
+
+    tick();
+    weddingTimer = setInterval(tick, 1000);
+  }
+
+  // === QR CODE / COMPARTILHAR ===
+  function getGuestGalleryUrl() {
+    return new URL('galeria.html#convidados', window.location.href).href;
+  }
+
+  function initGalleryQr() {
+    const img = $('galleryPageQr');
+    if (!img) return;
+
+    const url = getGuestGalleryUrl();
+    img.src = `https://quickchart.io/qr?text=${encodeURIComponent(url)}&size=400&margin=2&dark=1a1a2e`;
+
+    $('btnShareGallery')?.addEventListener('click', async () => {
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: 'Fotos do casamento de Jefferson & Beatriz',
+            text: 'Envie suas fotos para a nossa galeria!',
+            url,
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(url);
+        showToastGlobal('Link da galeria copiado!', 'success');
+      } catch {
+        showToastGlobal(`Copie o link: ${url}`, 'info');
+      }
+    });
+  }
+
+  // === FOTOS OFICIAIS DO CIVIL ===
+  function renderOfficialAlbum() {
+    const grid = $('officialGrid');
+    if (!grid) return;
+
+    grid.innerHTML = CIVIL_PHOTOS.map((photo, idx) => `
+      <button type="button" class="civil-item" data-official-idx="${idx}"
+        aria-label="Ampliar foto ${idx + 1} de ${TOTAL_CIVIL} do casamento civil">
+        <img src="${photo.thumb}" alt="Foto ${idx + 1} do casamento civil de Jefferson e Beatriz"
+          width="${photo.w}" height="${photo.h}" loading="lazy"
+          style="aspect-ratio: ${photo.w} / ${photo.h};" />
+      </button>
+    `).join('');
+
+    const count = $('civilCount');
+    if (count) count.textContent = `${TOTAL_CIVIL} fotos`;
+  }
+
+  function openOfficialLightbox(idx) {
+    const photo = CIVIL_PHOTOS[idx];
+    if (!photo) return;
+
+    activeLightboxPhoto = null;
+
+    const modal = $('photoLightbox');
+    const img = $('lightboxImg');
+    const cap = $('lightboxCaption');
+    const meta = $('lightboxMeta');
+    const adminActions = $('lightboxAdminActions');
+
+    if (img) img.src = photo.full;
+    if (cap) cap.textContent = '';
+    if (meta) meta.textContent = `Casamento civil • foto ${idx + 1} de ${TOTAL_CIVIL}`;
+    if (adminActions) adminActions.classList.add('hidden');
+    if (modal) modal.classList.remove('hidden');
   }
 
   async function checkAdminSession() {
@@ -58,7 +268,7 @@
     } else {
       if (titleEl) titleEl.textContent = 'As fotos de vocês abrem no grande dia!';
       if (msgEl) {
-        msgEl.textContent = 'O filme e as fotos do civil já estão acima. Tirar foto e enviar da galeria fica disponível no dia do casamento (06/02/2027) e no dia seguinte (07/02/2027).';
+        msgEl.textContent = 'As fotos do civil já estão na primeira aba. Tirar foto e enviar da galeria fica disponível no dia do casamento (06/02/2027) e no dia seguinte (07/02/2027).';
       }
       startLockedCountdown();
     }
@@ -101,34 +311,6 @@
       if (isAdminUser && !windowOpen) badge.classList.remove('hidden');
       else badge.classList.add('hidden');
     }
-  }
-
-  function renderOfficialAlbum() {
-    const grid = $('officialGrid');
-    if (!grid) return;
-    grid.innerHTML = OFFICIAL_PHOTOS.map((src, idx) => `
-      <button type="button" data-official-idx="${idx}"
-        class="group relative aspect-[3/4] rounded-2xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-md transition focus:outline-none focus:ring-2 focus:ring-dourado">
-        <img src="${src}" alt="Foto do casamento civil" loading="lazy"
-          class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
-      </button>
-    `).join('');
-  }
-
-  function openOfficialLightbox(idx) {
-    const src = OFFICIAL_PHOTOS[idx];
-    if (!src) return;
-    activeLightboxPhoto = null;
-    const modal = $('photoLightbox');
-    const img = $('lightboxImg');
-    const cap = $('lightboxCaption');
-    const meta = $('lightboxMeta');
-    const adminActions = $('lightboxAdminActions');
-    if (img) img.src = src;
-    if (cap) cap.textContent = '';
-    if (meta) meta.textContent = 'Casamento civil';
-    if (adminActions) adminActions.classList.add('hidden');
-    if (modal) modal.classList.remove('hidden');
   }
 
   // Compressão client-side via <canvas> para economizar banda e Storage
@@ -396,13 +578,13 @@
       const timeLabel = sanitizeHTML(formatPhotoTime(photo.created_at));
       return `
         <button type="button" data-photo-idx="${idx}"
-          class="group relative aspect-square rounded-2xl overflow-hidden bg-slate-200 shadow-sm hover:shadow-md transition text-left focus:outline-none focus:ring-2 focus:ring-dourado">
+          class="foto-moldura group relative aspect-square rounded-2xl overflow-hidden bg-slate-200 transition text-left focus:outline-none focus:ring-2 focus:ring-dourado">
           <img src="${safeUrl}" alt="${safeCaption || 'Foto do casamento'}" loading="lazy"
             class="w-full h-full object-cover group-hover:scale-105 transition duration-300" />
           <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-2.5 text-white">
             <p class="text-xs font-semibold truncate">${safeGuest}</p>
-            ${safeCaption ? `<p class="text-[11px] text-white/85 truncate">${safeCaption}</p>` : ''}
-            <p class="text-[10px] text-white/65">${timeLabel}</p>
+            ${safeCaption ? `<p class="text-[0.75rem] text-white/85 truncate">${safeCaption}</p>` : ''}
+            <p class="text-[0.75rem] text-white/65">${timeLabel}</p>
           </div>
         </button>
       `;
@@ -533,6 +715,8 @@
     isAdminUser = await checkAdminSession();
 
     renderOfficialAlbum();
+    initTabs();
+    initGalleryQr();
     bindEvents();
 
     if (!windowOpen && !isAdminUser) {

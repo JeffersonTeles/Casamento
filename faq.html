@@ -7,15 +7,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <!-- Favicon simples -->
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💍</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='12' r='5.5'/%3E%3Ccircle cx='15' cy='12' r='5.5'/%3E%3C/svg%3E">
 
   <meta name="description"
     content="Dúvidas frequentes sobre o casamento de Jefferson & Beatriz: cerimônia, traje, acompanhantes e crianças." />
   <meta property="og:title" content="Dúvidas — Jefferson & Beatriz" />
   <meta property="og:description" content="Tire suas dúvidas sobre o nosso casamento: cerimônia, dress code, crianças e mais." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://casamento-ten-rho.vercel.app/faq.html" />
+  <meta property="og:image" content="https://casamento-ten-rho.vercel.app/img/og/og-duvidas.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Dúvidas frequentes sobre o casamento de Jefferson e Beatriz" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Dúvidas — Jefferson &amp; Beatriz" />
+  <meta name="twitter:description" content="Tire suas dúvidas sobre o nosso casamento: cerimônia, dress code, crianças e mais." />
+  <meta name="twitter:image" content="https://casamento-ten-rho.vercel.app/img/og/og-duvidas.jpg" />
   <meta name="theme-color" content="#1a1a2e" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
   <script type="application/ld+json">
   {
@@ -35,7 +46,7 @@
         "name": "Qual o traje sugerido?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "O traje é livre. Pedimos apenas que não usem cores claras semelhantes ao branco, para que possamos manter o destaque da noiva."
+          "text": "O traje é livre. Pedimos apenas que não usem cores claras semelhantes ao branco nem azul-marinho, para que possamos manter o destaque da noiva."
         }
       },
       {
@@ -74,9 +85,10 @@
   }
   </script>
 
-  <link rel="stylesheet" href="./css/output.css?v=3" />
+  <link rel="stylesheet" href="./css/output.css?v=12" />
 
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./css/fonts.css?v=1" />
 
 
   <style>
@@ -178,13 +190,23 @@
     .accordion-item.active .accordion-content {
       max-height: 800px;
     }
+    .faq-ico {
+      display: inline-flex;
+      width: 1.15rem;
+      height: 1.15rem;
+      margin-right: 0.55rem;
+      vertical-align: -0.2rem;
+      color: #c9a96e;
+      flex-shrink: 0;
+    }
+    .faq-ico svg { width: 100%; height: 100%; }
     .accordion-content > p,
     .accordion-content > a {
       padding: 0 1.5rem 1.5rem;
     }
 
   </style>
-  <script src="./js/components.js?v=3" defer></script>
+  <script src="./js/components.js?v=5" defer></script>
 </head>
 
 <body class="bg-gradient-to-b from-white via-slate-50 to-white font-corpo text-zinc-800 min-h-screen">
@@ -205,7 +227,7 @@
       <div class="accordion-container">
         <div class="accordion-item active">
           <button class="accordion-header" aria-expanded="true" aria-controls="faq-1" onclick="toggleAccordion(this)">
-            <h3><span>📍</span> Onde será o evento?</h3>
+            <h3><span class="faq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></span> Onde será o evento?</h3>
             <i data-lucide="chevron-down" class="accordion-icon"></i>
           </button>
           <div class="accordion-content" id="faq-1" role="region" aria-labelledby="faq-btn-1">
@@ -221,19 +243,19 @@
 
         <div class="accordion-item">
           <button class="accordion-header" aria-expanded="false" aria-controls="faq-2" onclick="toggleAccordion(this)">
-            <h3><span>👔</span> Qual o traje sugerido?</h3>
+            <h3><span class="faq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/></svg></span> Qual o traje sugerido?</h3>
             <i data-lucide="chevron-down" class="accordion-icon"></i>
           </button>
           <div class="accordion-content" id="faq-2" role="region">
             <p class="text-sm text-zinc-600">
-              O traje é <strong>livre</strong>. Pedimos apenas que <strong>não usem cores claras semelhantes ao branco</strong>, para que possamos manter o destaque da noiva.
+              O traje é <strong>livre</strong>. Pedimos apenas que <strong>não usem cores claras semelhantes ao branco nem azul-marinho</strong>, para que possamos manter o destaque da noiva.
             </p>
           </div>
         </div>
 
         <div class="accordion-item">
           <button class="accordion-header" aria-expanded="false" aria-controls="faq-3" onclick="toggleAccordion(this)">
-            <h3><span>👥</span> Posso levar acompanhantes?</h3>
+            <h3><span class="faq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Posso levar acompanhantes?</h3>
             <i data-lucide="chevron-down" class="accordion-icon"></i>
           </button>
           <div class="accordion-content" id="faq-3" role="region">
@@ -245,7 +267,7 @@
 
         <div class="accordion-item">
           <button class="accordion-header" aria-expanded="false" aria-controls="faq-4" onclick="toggleAccordion(this)">
-            <h3><span>🎁</span> Onde está a lista de presentes?</h3>
+            <h3><span class="faq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13"/><path d="M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"/><path d="M7.5 8a2.5 2.5 0 0 1 0-5C9.8 3 11.4 4.5 12 8c.6-3.5 2.2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span> Onde está a lista de presentes?</h3>
             <i data-lucide="chevron-down" class="accordion-icon"></i>
           </button>
           <div class="accordion-content" id="faq-4" role="region">
@@ -257,7 +279,7 @@
 
         <div class="accordion-item">
           <button class="accordion-header" aria-expanded="false" aria-controls="faq-5" onclick="toggleAccordion(this)">
-            <h3><span>👶</span> Terá espaço para crianças?</h3>
+            <h3><span class="faq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M9 10h.01"/><path d="M15 10h.01"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/></svg></span> Terá espaço para crianças?</h3>
             <i data-lucide="chevron-down" class="accordion-icon"></i>
           </button>
           <div class="accordion-content" id="faq-5" role="region">
@@ -269,7 +291,7 @@
 
         <div class="accordion-item">
           <button class="accordion-header" aria-expanded="false" aria-controls="faq-6" onclick="toggleAccordion(this)">
-            <h3><span>🍽️</span> Como funciona a recepção após a cerimônia?</h3>
+            <h3><span class="faq-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg></span> Como funciona a recepção após a cerimônia?</h3>
             <i data-lucide="chevron-down" class="accordion-icon"></i>
           </button>
           <div class="accordion-content" id="faq-6" role="region">
@@ -293,7 +315,7 @@
   </main>
 
   <footer class="mt-4 border-t border-slate-100 bg-white/60">
-    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-2 text-[0.7rem] text-zinc-600">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-2 text-[0.75rem] text-zinc-600">
       <span>Com carinho, Jefferson &amp; Beatriz</span>
       <span>Que esse seja apenas o começo de muitas comemorações.</span>
     </div>

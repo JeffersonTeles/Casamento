@@ -7,19 +7,19 @@
   <meta name="description" content="Painel de organização do casamento de Jefferson & Beatriz" />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="theme-color" content="#1a1a2e" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.json" />
-  <link rel="stylesheet" href="./css/output.css?v=3" />
+  <link rel="stylesheet" href="./css/output.css?v=12" />
   <script src="https://unpkg.com/@supabase/supabase-js@2.39.3/dist/umd/supabase.js" crossorigin="anonymous" defer></script>
-  <script src="./js/config.js?v=3" defer></script>
+  <script src="./js/config.js" defer></script>
   <script src="./js/sanitize.js?v=4" defer></script>
   <script src="./js/shared.js?v=3" defer></script>
   <script src="./js/organizacao.js?v=6" defer></script>
   <script src="https://unpkg.com/lucide@0.344.0" crossorigin="anonymous" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4" crossorigin="anonymous" defer></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/organizacao.css" />
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./css/fonts.css?v=1" />
+  <link rel="stylesheet" href="./css/organizacao.css?v=1" />
 </head>
 <body class="font-corpo text-slate-800 min-h-screen bg-gradient-to-b from-white via-slate-50 to-white" style="">
   <div id="toast-container" class="fixed top-4 right-4 z-50 space-y-2"></div>
@@ -102,7 +102,7 @@
         <div class="flex items-center gap-3 flex-wrap">
           <div class="glass-card rounded-2xl px-4 py-3 flex items-center gap-3">
             <div class="flex-1 min-w-0">
-              <p class="text-[10px] font-medium uppercase tracking-[0.28em] text-slate-500">Logado como</p>
+              <p class="text-[0.75rem] font-medium uppercase tracking-[0.28em] text-slate-500">Logado como</p>
               <p class="mt-0.5 text-sm font-bold text-vinho truncate" id="loggedUser">...</p>
             </div>
             <button onclick="logout()" class="p-2 rounded-xl bg-red-50 text-red-400 hover:bg-red-100 hover:text-red-500 transition-colors flex-shrink-0" aria-label="Sair">
@@ -116,27 +116,27 @@
         <div class="summary-card rounded-2xl p-4">
           <p class="stat-label">Convites</p>
           <div class="mt-2 stat-value" id="stat-total">0</div>
-          <p class="text-[11px] text-slate-400 mt-1" id="stat-records-text">cadastros</p>
+          <p class="text-[0.75rem] text-slate-400 mt-1" id="stat-records-text">cadastros</p>
         </div>
         <div class="summary-card rounded-2xl p-4 border-l-4 border-dourado">
           <p class="stat-label">Pessoas</p>
           <div class="mt-2 stat-value" id="stat-total-people">0</div>
-          <p class="text-[11px] text-slate-400 mt-1">estimadas</p>
+          <p class="text-[0.75rem] text-slate-400 mt-1">estimadas</p>
         </div>
         <div class="summary-card rounded-2xl p-4 border-l-4 border-emerald-400">
           <p class="stat-label">Confirmadas</p>
           <div class="mt-2 stat-value" id="stat-confirmed">0</div>
-          <p class="text-[11px] text-emerald-500 mt-1" id="stat-confirmed-people">0 pessoas</p>
+          <p class="text-[0.75rem] text-emerald-500 mt-1" id="stat-confirmed-people">0 pessoas</p>
         </div>
         <div class="summary-card rounded-2xl p-4 border-l-4 border-amber-400">
           <p class="stat-label">Pendentes</p>
           <div class="mt-2 stat-value" id="stat-pending">0</div>
-          <p class="text-[11px] text-amber-500 mt-1" id="stat-pending-people">0 pessoas</p>
+          <p class="text-[0.75rem] text-amber-500 mt-1" id="stat-pending-people">0 pessoas</p>
         </div>
         <div class="summary-card rounded-2xl p-4 border-l-4 border-rose-400">
           <p class="stat-label">Recusadas</p>
           <div class="mt-2 stat-value" id="stat-declined">0</div>
-          <p class="text-[11px] text-rose-500 mt-1" id="stat-declined-people">0 pessoas</p>
+          <p class="text-[0.75rem] text-rose-500 mt-1" id="stat-declined-people">0 pessoas</p>
         </div>
       </div>
     </header>
@@ -176,39 +176,39 @@
                 <h3 class="text-lg font-titulo text-vinho mb-4 flex items-center gap-2"><i data-lucide="pie-chart" class="text-emerald-500"></i> Visão Geral RSVP</h3>
                 <div class="grid grid-cols-3 gap-2 text-center">
                   <div class="p-3 bg-emerald-50 rounded-2xl">
-                    <p class="text-[9px] uppercase text-emerald-600 font-bold">Sim</p>
+                    <p class="text-[0.75rem] uppercase text-emerald-600 font-bold">Sim</p>
                     <p class="text-xl font-bold text-emerald-700" id="dash-rsvp-yes">0</p>
-                    <p class="text-[10px] text-emerald-500" id="dash-rsvp-yes-people">0 pessoas</p>
+                    <p class="text-[0.75rem] text-emerald-500" id="dash-rsvp-yes-people">0 pessoas</p>
                   </div>
                   <div class="p-3 bg-amber-50 rounded-2xl">
-                    <p class="text-[9px] uppercase text-amber-600 font-bold">Aguardando</p>
+                    <p class="text-[0.75rem] uppercase text-amber-600 font-bold">Aguardando</p>
                     <p class="text-xl font-bold text-amber-700" id="dash-rsvp-maybe">0</p>
-                    <p class="text-[10px] text-amber-500" id="dash-rsvp-maybe-people">0 pessoas</p>
+                    <p class="text-[0.75rem] text-amber-500" id="dash-rsvp-maybe-people">0 pessoas</p>
                   </div>
                   <div class="p-3 bg-rose-50 rounded-2xl">
-                    <p class="text-[9px] uppercase text-rose-600 font-bold">Não</p>
+                    <p class="text-[0.75rem] uppercase text-rose-600 font-bold">Não</p>
                     <p class="text-xl font-bold text-rose-700" id="dash-rsvp-no">0</p>
-                    <p class="text-[10px] text-rose-500" id="dash-rsvp-no-people">0 pessoas</p>
+                    <p class="text-[0.75rem] text-rose-500" id="dash-rsvp-no-people">0 pessoas</p>
                   </div>
                 </div>
                 <div class="mt-3 grid grid-cols-2 gap-2">
                   <div class="p-2 bg-vinho/5 rounded-xl text-center border border-vinho/10">
-                    <p class="text-[9px] uppercase text-vinho/60 font-bold">Não responderam</p>
+                    <p class="text-[0.75rem] uppercase text-vinho/60 font-bold">Não responderam</p>
                     <p class="text-lg font-bold text-vinho" id="dash-rsvp-pending-count">0</p>
                   </div>
                   <div class="p-2 bg-vinho/5 rounded-xl text-center border border-vinho/10">
-                    <p class="text-[9px] uppercase text-vinho/60 font-bold">Total pessoas</p>
+                    <p class="text-[0.75rem] uppercase text-vinho/60 font-bold">Total pessoas</p>
                     <p class="text-lg font-bold text-vinho" id="dash-rsvp-total-people">0</p>
                   </div>
                 </div>
                 <div class="mt-3 p-3 bg-amber-50 rounded-2xl border border-amber-200">
-                  <p class="text-[9px] uppercase text-amber-700 font-bold">🍽️ Almoço por Adesão</p>
+                  <p class="text-[0.75rem] uppercase text-amber-700 font-bold">🍽️ Almoço por Adesão</p>
                   <div class="flex items-baseline justify-center gap-1 mt-1">
                     <p class="text-2xl font-bold text-amber-700" id="dash-lunch-sim">0</p>
-                    <p class="text-[10px] text-amber-600 font-semibold">pessoas confirmaram o almoço</p>
+                    <p class="text-[0.75rem] text-amber-600 font-semibold">pessoas confirmaram o almoço</p>
                   </div>
-                  <p class="text-[10px] text-amber-500" id="dash-lunch-nao">0 não irão ao almoço</p>
-                  <p class="text-[10px] text-amber-500 mt-0.5 font-semibold" id="dash-lunch-missing">0 ainda não responderam o almoço</p>
+                  <p class="text-[0.75rem] text-amber-500" id="dash-lunch-nao">0 não irão ao almoço</p>
+                  <p class="text-[0.75rem] text-amber-500 mt-0.5 font-semibold" id="dash-lunch-missing">0 ainda não responderam o almoço</p>
                 </div>
               </div>
             </div>
@@ -226,7 +226,7 @@
                     <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden">
                       <div id="dash-budget-progress" class="bg-vinho h-full transition-all duration-1000" style="width: 0%"></div>
                     </div>
-                    <div class="flex justify-between text-[10px] uppercase font-bold tracking-widest">
+                    <div class="flex justify-between text-[0.75rem] uppercase font-bold tracking-widest">
                       <span class="text-slate-700">Total Pago</span>
                       <span id="dash-budget-percent" class="text-vinho">0%</span>
                     </div>
@@ -240,7 +240,7 @@
                 <h3 class="text-lg font-titulo text-vinho mb-4 flex items-center gap-2"><i data-lucide="message-circle" class="text-blue-400"></i> Novos Recados</h3>
                 <div id="dash-new-messages" class="p-4 bg-blue-50/50 rounded-2xl border border-blue-100 text-center">
                   <p class="text-2xl font-bold text-blue-600" id="dash-msg-count">0</p>
-                  <p class="text-[10px] uppercase text-blue-400 font-bold tracking-widest">Mensagens no Mural</p>
+                  <p class="text-[0.75rem] uppercase text-blue-400 font-bold tracking-widest">Mensagens no Mural</p>
                 </div>
               </div>
               <div class="glass-card p-6 rounded-[1.6rem]">
@@ -301,12 +301,12 @@
           <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 mb-4">
             <h2 class="text-2xl font-titulo text-vinho flex items-center gap-2"><i data-lucide="users"></i> Convidados</h2>
             <div class="flex flex-wrap gap-2">
-              <button onclick="toggleGuestValidation()" id="btn-validate-guests" class="bg-vinho text-white text-[10px] md:text-xs px-3 py-2 rounded-full font-bold flex items-center gap-1 hover:opacity-90 transition relative">
+              <button onclick="toggleGuestValidation()" id="btn-validate-guests" class="bg-vinho text-white text-[0.75rem] md:text-xs px-3 py-2 rounded-full font-bold flex items-center gap-1 hover:opacity-90 transition relative">
                 <i data-lucide="shield-check" class="w-3 h-3"></i> <span class="hidden md:inline">Validar</span>
-                <span id="validationBadge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center leading-none">0</span>
+                <span id="validationBadge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[0.75rem] font-bold w-4 h-4 rounded-full flex items-center justify-center leading-none">0</span>
               </button>
-              <button onclick="exportToExcel()" class="bg-emerald-600 text-white text-[10px] md:text-xs px-3 py-2 rounded-full font-bold">Excel</button>
-              <button onclick="exportToPDF()" class="bg-rose-600 text-white text-[10px] md:text-xs px-3 py-2 rounded-full font-bold">PDF</button>
+              <button onclick="exportToExcel()" class="bg-emerald-600 text-white text-[0.75rem] md:text-xs px-3 py-2 rounded-full font-bold">Excel</button>
+              <button onclick="exportToPDF()" class="bg-rose-600 text-white text-[0.75rem] md:text-xs px-3 py-2 rounded-full font-bold">PDF</button>
             </div>
           </div>
 
@@ -335,15 +335,15 @@
 
           <!-- Filtros compactos -->
           <div class="flex flex-wrap gap-1.5 mb-5">
-            <button onclick="setGuestFilter('all')" id="guest-filter-all" class="mini-pill bg-vinho text-white text-[10px] px-2.5 py-1">Todos</button>
-            <button onclick="setGuestFilter('confirmado')" id="guest-filter-confirmado" class="mini-pill text-[10px] px-2.5 py-1">Confirmados</button>
-            <button onclick="setGuestFilter('aguardando')" id="guest-filter-aguardando" class="mini-pill text-[10px] px-2.5 py-1">Aguardando</button>
-            <button onclick="setGuestFilter('recusado')" id="guest-filter-recusado" class="mini-pill text-[10px] px-2.5 py-1">Recusados</button>
-            <button onclick="setGuestFilter('lunch-sim')" id="guest-filter-lunch-sim" class="mini-pill text-[10px] px-2.5 py-1">🍽️ Almoço Sim</button>
-            <button onclick="setGuestFilter('lunch-nao')" id="guest-filter-lunch-nao" class="mini-pill text-[10px] px-2.5 py-1">🍽️ Almoço Não</button>
-            <button onclick="setGuestFilter('lunch-missing')" id="guest-filter-lunch-missing" class="mini-pill text-[10px] px-2.5 py-1">⏳ Sem Almoço</button>
-            <button onclick="setGuestOwnerFilter('Jefferson')" id="owner-filter-Jefferson" class="mini-pill text-[10px] px-2.5 py-1">Jeff</button>
-            <button onclick="setGuestOwnerFilter('Bia')" id="owner-filter-Bia" class="mini-pill text-[10px] px-2.5 py-1">Bia</button>
+            <button onclick="setGuestFilter('all')" id="guest-filter-all" class="mini-pill bg-vinho text-white text-[0.75rem] px-2.5 py-1">Todos</button>
+            <button onclick="setGuestFilter('confirmado')" id="guest-filter-confirmado" class="mini-pill text-[0.75rem] px-2.5 py-1">Confirmados</button>
+            <button onclick="setGuestFilter('aguardando')" id="guest-filter-aguardando" class="mini-pill text-[0.75rem] px-2.5 py-1">Aguardando</button>
+            <button onclick="setGuestFilter('recusado')" id="guest-filter-recusado" class="mini-pill text-[0.75rem] px-2.5 py-1">Recusados</button>
+            <button onclick="setGuestFilter('lunch-sim')" id="guest-filter-lunch-sim" class="mini-pill text-[0.75rem] px-2.5 py-1">🍽️ Almoço Sim</button>
+            <button onclick="setGuestFilter('lunch-nao')" id="guest-filter-lunch-nao" class="mini-pill text-[0.75rem] px-2.5 py-1">🍽️ Almoço Não</button>
+            <button onclick="setGuestFilter('lunch-missing')" id="guest-filter-lunch-missing" class="mini-pill text-[0.75rem] px-2.5 py-1">⏳ Sem Almoço</button>
+            <button onclick="setGuestOwnerFilter('Jefferson')" id="owner-filter-Jefferson" class="mini-pill text-[0.75rem] px-2.5 py-1">Jeff</button>
+            <button onclick="setGuestOwnerFilter('Bia')" id="owner-filter-Bia" class="mini-pill text-[0.75rem] px-2.5 py-1">Bia</button>
           </div>
 
           <div class="space-y-3 mb-6">
@@ -371,44 +371,44 @@
           <!-- Resumo principal: Orçamento vs Gasto -->
           <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
             <div class="summary-card p-4 rounded-2xl border-l-4 border-dourado">
-              <p class="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Orçamento Total</p>
+              <p class="text-[0.75rem] font-medium text-slate-500 uppercase tracking-wider">Orçamento Total</p>
               <p class="text-xl font-bold text-vinho mt-1" id="stat-budget">R$ 0,00</p>
-              <p class="text-[10px] text-slate-400 mt-0.5">orcados + fornecedores</p>
+              <p class="text-[0.75rem] text-slate-400 mt-0.5">orcados + fornecedores</p>
             </div>
             <div class="summary-card p-4 rounded-2xl border-l-4 border-emerald-400 relative">
-              <p class="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Guardado</p>
+              <p class="text-[0.75rem] font-medium text-slate-500 uppercase tracking-wider">Guardado</p>
               <div class="flex items-center gap-2 mt-1">
                 <span class="text-xl font-bold text-emerald-600" id="stat-savings">R$ 0,00</span>
                 <button onclick="toggleSavingsEdit(true)" class="text-slate-400 hover:text-emerald-600 transition-colors" aria-label="Editar guardado"><i data-lucide="pencil" class="w-3 h-3"></i></button>
               </div>
-              <p class="text-[10px] text-slate-400 mt-0.5">em conta</p>
+              <p class="text-[0.75rem] text-slate-400 mt-0.5">em conta</p>
               <div id="savings-edit-container" class="hidden absolute inset-0 bg-white/95 rounded-2xl flex items-center p-3 gap-2 z-10">
                 <input type="number" id="savings-input" aria-label="Valor guardado" class="flex-1 p-2 border border-emerald-200 rounded-lg text-sm" placeholder="Valor guardado" />
                 <button onclick="saveSavingsFromInput()" class="bg-emerald-600 text-white px-3 py-2 rounded-lg text-xs font-bold">OK</button>
               </div>
             </div>
             <div class="summary-card p-4 rounded-2xl border-l-4 border-rose-400">
-              <p class="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Total Gasto</p>
+              <p class="text-[0.75rem] font-medium text-slate-500 uppercase tracking-wider">Total Gasto</p>
               <p class="text-xl font-bold text-rose-600 mt-1" id="stat-total-spent">R$ 0,00</p>
-              <p class="text-[10px] text-slate-400 mt-0.5">realizado</p>
+              <p class="text-[0.75rem] text-slate-400 mt-0.5">realizado</p>
             </div>
             <div class="summary-card p-4 rounded-2xl border-l-4 border-blue-400">
-              <p class="text-[10px] font-medium text-slate-500 uppercase tracking-wider">Restante</p>
+              <p class="text-[0.75rem] font-medium text-slate-500 uppercase tracking-wider">Restante</p>
               <p class="text-xl font-bold text-blue-600 mt-1" id="stat-remaining">R$ 0,00</p>
-              <p class="text-[10px] text-slate-400 mt-0.5">disponivel</p>
+              <p class="text-[0.75rem] text-slate-400 mt-0.5">disponivel</p>
             </div>
           </div>
 
           <!-- Detalhamento -->
           <div class="grid grid-cols-2 gap-4 mb-6">
             <div class="summary-card p-4 rounded-xl border-l-4 border-amber-400">
-              <p class="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Dividas Ativas</p>
+              <p class="text-[0.75rem] uppercase text-slate-500 font-bold tracking-wider">Dividas Ativas</p>
               <p class="text-lg font-bold text-amber-700 mt-1" id="stat-active-debts">R$ 0,00</p>
             </div>
             <div class="summary-card p-4 rounded-xl border-l-4 border-purple-400">
-              <p class="text-[10px] uppercase text-slate-500 font-bold tracking-wider">Fornecedores</p>
+              <p class="text-[0.75rem] uppercase text-slate-500 font-bold tracking-wider">Fornecedores</p>
               <p class="text-lg font-bold text-purple-600 mt-1" id="stat-suppliers-total">R$ 0,00</p>
-              <p class="text-[10px] text-slate-400 mt-0.5">total contratado</p>
+              <p class="text-[0.75rem] text-slate-400 mt-0.5">total contratado</p>
             </div>
           </div>
           
@@ -440,8 +440,8 @@
             <div class="space-y-4">
               <div class="flex justify-between items-center">
                 <h3 class="text-sm font-bold text-slate-700 uppercase tracking-widest flex items-center gap-2"><i data-lucide="clipboard-list" class="w-4 h-4 text-dourado"></i> Orçamento por Categoria</h3>
-                <p class="text-[10px] text-slate-400 mt-1">Cruzamento: planejado × gastos lançados × fornecedores contratados</p>
-                <button onclick="togglePlannerModal(true)" class="text-[10px] bg-dourado/10 px-3 py-1 rounded-full font-bold text-dourado hover:bg-dourado/20 transition">+ Orçar Item</button>
+                <p class="text-[0.75rem] text-slate-400 mt-1">Cruzamento: planejado × gastos lançados × fornecedores contratados</p>
+                <button onclick="togglePlannerModal(true)" class="text-[0.75rem] bg-dourado/10 px-3 py-1 rounded-full font-bold text-dourado hover:bg-dourado/20 transition">+ Orçar Item</button>
               </div>
               <div id="plannerList" class="space-y-2 max-h-[350px] overflow-y-auto no-scrollbar pr-1">
               </div>
@@ -667,28 +667,28 @@
               <h3 class="text-sm font-bold text-vinho flex items-center gap-2">
                 <i data-lucide="calculator" class="w-4 h-4"></i> Estimativa de Orçamento
               </h3>
-              <span class="text-[10px] text-slate-400">Itens sem preço não entram no total</span>
+              <span class="text-[0.75rem] text-slate-400">Itens sem preço não entram no total</span>
             </div>
             <div class="grid grid-cols-2 md:grid-cols-4">
               <div class="p-4 border-r border-b md:border-b-0 border-slate-100">
-                <p class="text-[10px] uppercase tracking-widest font-bold text-amber-600 mb-1">💸 A comprar</p>
+                <p class="text-[0.75rem] uppercase tracking-widest font-bold text-amber-600 mb-1">💸 A comprar</p>
                 <p class="text-lg font-bold text-slate-800 leading-tight" id="hi-budget-buy">R$ —</p>
-                <p class="text-[10px] text-slate-400 mt-0.5" id="hi-budget-buy-sub">0 itens</p>
+                <p class="text-[0.75rem] text-slate-400 mt-0.5" id="hi-budget-buy-sub">0 itens</p>
               </div>
               <div class="p-4 border-b md:border-b-0 md:border-r border-slate-100">
-                <p class="text-[10px] uppercase tracking-widest font-bold text-purple-600 mb-1">🤞 Prometidos</p>
+                <p class="text-[0.75rem] uppercase tracking-widest font-bold text-purple-600 mb-1">🤞 Prometidos</p>
                 <p class="text-lg font-bold text-slate-800 leading-tight" id="hi-budget-promised">R$ —</p>
-                <p class="text-[10px] text-slate-400 mt-0.5" id="hi-budget-promised-sub">0 itens</p>
+                <p class="text-[0.75rem] text-slate-400 mt-0.5" id="hi-budget-promised-sub">0 itens</p>
               </div>
               <div class="p-4 border-r border-slate-100">
-                <p class="text-[10px] uppercase tracking-widest font-bold text-emerald-600 mb-1">✅ Já temos</p>
+                <p class="text-[0.75rem] uppercase tracking-widest font-bold text-emerald-600 mb-1">✅ Já temos</p>
                 <p class="text-lg font-bold text-slate-800 leading-tight" id="hi-budget-have">0 itens</p>
-                <p class="text-[10px] text-slate-400 mt-0.5">garantidos</p>
+                <p class="text-[0.75rem] text-slate-400 mt-0.5">garantidos</p>
               </div>
               <div class="p-4 bg-slate-50">
-                <p class="text-[10px] uppercase tracking-widest font-bold text-vinho mb-1">💡 Investimento est.</p>
+                <p class="text-[0.75rem] uppercase tracking-widest font-bold text-vinho mb-1">💡 Investimento est.</p>
                 <p class="text-lg font-bold text-vinho leading-tight" id="hi-budget-net">R$ —</p>
-                <p class="text-[10px] text-slate-400 mt-0.5">a comprar − prometidos</p>
+                <p class="text-[0.75rem] text-slate-400 mt-0.5">a comprar − prometidos</p>
               </div>
             </div>
           </div>
@@ -699,7 +699,7 @@
               <h3 class="text-sm font-bold text-amber-700 flex items-center gap-2">
                 <i data-lucide="settings" class="w-4 h-4"></i> Configurar Cotas (Lua de Mel)
               </h3>
-              <span class="text-[10px] text-amber-500">Valores exibidos na lista de presentes</span>
+              <span class="text-[0.75rem] text-amber-500">Valores exibidos na lista de presentes</span>
             </div>
             <div class="p-4 grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -765,7 +765,7 @@
               <p class="text-xs text-slate-600 mt-1">
                 Os convidados escaneiam este código para abrir a galeria no celular, tirar fotos na hora ou enviar da galeria.
               </p>
-              <p id="galleryQrUrlText" class="mt-2 text-[11px] font-mono text-slate-500 break-all bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200"></p>
+              <p id="galleryQrUrlText" class="mt-2 text-[0.75rem] font-mono text-slate-500 break-all bg-slate-50 px-2.5 py-1.5 rounded-lg border border-slate-200"></p>
               <div class="mt-3 flex flex-wrap justify-center sm:justify-start gap-2">
                 <button type="button" onclick="copyGalleryQrUrl()"
                   class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
@@ -804,7 +804,7 @@
           <div class="space-y-4">
             <div class="flex justify-between items-center text-sm border-b pb-2"><span class="text-slate-600">Pendentes</span><strong id="pendingTasksStat" class="text-vinho text-lg">0</strong></div>
             <div class="flex justify-between items-center text-sm border-b pb-2"><span class="text-amber-600">Vencem em 7 dias</span><strong id="dueSoonStat" class="text-amber-600 text-lg">0</strong></div>
-            <div class="flex justify-between items-center text-sm border-b pb-2"><span class="text-slate-600">RSVP Confirmados</span><strong id="stat-confirmed-aside" class="text-emerald-600 text-lg">0</strong> <span class="text-[10px] text-slate-400" id="confirmed-aside-people">0 pessoas</span></div>
+            <div class="flex justify-between items-center text-sm border-b pb-2"><span class="text-slate-600">RSVP Confirmados</span><strong id="stat-confirmed-aside" class="text-emerald-600 text-lg">0</strong> <span class="text-[0.75rem] text-slate-400" id="confirmed-aside-people">0 pessoas</span></div>
           </div>
           <div class="mt-4 pt-4 border-t border-slate-100">
             <a href="galeria.html" target="_blank" class="flex items-center gap-2 text-xs font-bold text-vinho hover:text-vinho/80 transition-colors">
@@ -820,38 +820,38 @@
   <nav class="md:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-xl border-t border-slate-100 z-50 py-2 shadow-[0_-5px_20px_rgba(0,0,0,0.05)]" aria-label="Navegação principal">
     <div class="flex items-center overflow-x-auto no-scrollbar gap-1 px-2">
       <button onclick="switchTab('dashboard')" aria-label="Início" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Início</span>
+        <i data-lucide="layout-dashboard" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Início</span>
       </button>
       <button onclick="switchTab('tasks')" aria-label="Tarefas" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="check-square" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Tarefas</span>
+        <i data-lucide="check-square" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Tarefas</span>
       </button>
       <button onclick="switchTab('guests')" aria-label="Convidados" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="users" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Convidados</span>
+        <i data-lucide="users" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Convidados</span>
       </button>
       <button onclick="switchTab('expenses')" aria-label="Financeiro" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="wallet" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Finanças</span>
+        <i data-lucide="wallet" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Finanças</span>
       </button>
       <button onclick="switchTab('analytics')" aria-label="Analytics" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="bar-chart-2" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Analytics</span>
+        <i data-lucide="bar-chart-2" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Analytics</span>
       </button>
       <button onclick="switchTab('suppliers')" aria-label="Fornecedores" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="truck" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Fornecedores</span>
+        <i data-lucide="truck" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Fornecedores</span>
       </button>
 
       <button onclick="switchTab('docs')" aria-label="Documentos" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="file-text" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Docs</span>
+        <i data-lucide="file-text" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Docs</span>
       </button>
       <button onclick="switchTab('home-items')" aria-label="Casa e Móveis" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="home" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Casa</span>
+        <i data-lucide="home" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Casa</span>
       </button>
       <button onclick="switchTab('gallery')" aria-label="Galeria de Fotos" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="camera" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Galeria</span>
+        <i data-lucide="camera" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Galeria</span>
       </button>
       <button onclick="switchTab('audit')" aria-label="Log de atividades" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="scroll" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Log</span>
+        <i data-lucide="scroll" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Log</span>
       </button>
       <button onclick="switchTab('notes')" aria-label="Mural de notas" class="flex flex-col items-center gap-0.5 text-slate-700 focus:text-vinho active:text-vinho shrink-0 px-2 py-1">
-        <i data-lucide="sticky-note" class="w-5 h-5"></i><span class="text-[8px] font-bold uppercase tracking-tighter">Mural</span>
+        <i data-lucide="sticky-note" class="w-5 h-5"></i><span class="text-[0.75rem] font-bold uppercase tracking-tighter">Mural</span>
       </button>
     </div>
   </nav>
@@ -921,13 +921,13 @@
         <input type="hidden" id="editGuestId" />
 
         <div class="bg-champagne/60 rounded-2xl p-4 space-y-3 border border-dourado/10">
-          <p class="text-[10px] uppercase font-bold text-dourado tracking-widest">Dados pessoais</p>
+          <p class="text-[0.75rem] uppercase font-bold text-dourado tracking-widest">Dados pessoais</p>
           <input type="text" id="editGuestName" placeholder="Nome completo" class="w-full p-3 rounded-xl border border-slate-200 outline-none focus:border-dourado" />
           <input type="text" id="editGuestPhone" placeholder="Telefone (com DDD)" class="w-full p-3 rounded-xl border border-slate-200 outline-none focus:border-dourado" />
         </div>
 
         <div class="bg-champagne/60 rounded-2xl p-4 space-y-3 border border-dourado/10">
-          <p class="text-[10px] uppercase font-bold text-dourado tracking-widest">Status & Responsável</p>
+          <p class="text-[0.75rem] uppercase font-bold text-dourado tracking-widest">Status & Responsável</p>
           <select id="editGuestStatus" class="w-full p-3 rounded-xl border border-slate-200 bg-white">
             <option value="aguardando">Aguardando</option>
             <option value="confirmado">Confirmado</option>
@@ -949,19 +949,19 @@
         </div>
 
         <div class="bg-champagne/60 rounded-2xl p-4 space-y-3 border border-dourado/10">
-          <p class="text-[10px] uppercase font-bold text-dourado tracking-widest">Composição do convite</p>
+          <p class="text-[0.75rem] uppercase font-bold text-dourado tracking-widest">Composição do convite</p>
           <div>
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Parceiro(a) no convite</label>
             <input type="text" id="editGuestPartner" placeholder="Nome do parceiro(a) (ex: Maria)" class="w-full p-3 rounded-xl border border-slate-200 outline-none focus:border-dourado" />
-            <p class="text-[0.65rem] text-slate-400 mt-1">Aparecerá no convite como "Seu Nome & Parceiro(a)"</p>
+            <p class="text-[0.75rem] text-slate-400 mt-1">Aparecerá no convite como "Seu Nome & Parceiro(a)"</p>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Acompanhantes</label>
             <input type="number" id="editGuestPlusOnes" min="0" max="5" placeholder="0" class="w-full p-3 rounded-xl border border-slate-200 outline-none focus:border-dourado" />
-            <p class="text-[0.65rem] text-slate-400 mt-1">Total de pessoas: titular + parceiro + acompanhantes</p>
+            <p class="text-[0.75rem] text-slate-400 mt-1">Total de pessoas: titular + parceiro + acompanhantes</p>
           </div>
           <div class="bg-vinho/5 rounded-xl p-3 text-center">
-            <p class="text-[10px] uppercase font-bold text-vinho tracking-widest">Total de pessoas neste convite</p>
+            <p class="text-[0.75rem] uppercase font-bold text-vinho tracking-widest">Total de pessoas neste convite</p>
             <p id="editGuestPersonCount" class="text-2xl font-titulo font-bold text-vinho">1</p>
           </div>
         </div>

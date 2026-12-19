@@ -1,12 +1,17 @@
-const CACHE_NAME = 'casamento-v13';
+const CACHE_NAME = 'casamento-v23';
 const ASSETS = [
   '/',
   '/index.html',
   '/convite.html',
   '/faq.html',
   '/gifts.html',
+  '/galeria.html',
   '/organizacao.html',
   '/css/output.css',
+  '/css/fonts.css',
+  '/fonts/cormorant-garamond-latin.woff2',
+  '/fonts/cormorant-garamond-italic-latin.woff2',
+  '/fonts/montserrat-latin.woff2',
   '/js/shared.js',
   '/js/countdown.js',
   '/manifest.json'

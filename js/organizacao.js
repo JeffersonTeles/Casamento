@@ -145,29 +145,29 @@ function getGuestPersonCount(g) {
                 <button data-action="budget-edit" data-id="${sanitizeAttr(budgetItem.id)}" data-spent="${spent}" class="text-slate-400 hover:text-vinho text-xs" title="Editar Orçamento">✏️</button>
                 <button data-action="budget-delete" data-id="${sanitizeAttr(budgetItem.id)}" class="text-slate-400 hover:text-red-500 text-xs" title="Excluir Orçamento">✕</button>
               </div>` : `<div class="flex gap-2 items-center">
-                <span class="text-[9px] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">sem orçamento</span>
+                <span class="text-[0.75rem] bg-amber-100 text-amber-700 px-2 py-0.5 rounded-full font-bold">sem orçamento</span>
                 <button data-action="budget-create-missing" data-cat="${sanitizeAttr(cat)}" data-spent="${spent}" class="text-slate-400 hover:text-vinho text-xs" title="Criar Orçamento">✏️</button>
               </div>`}
             </div>
             <div class="grid grid-cols-3 gap-2 text-center mb-2">
               <div class="bg-dourado/10 rounded-lg p-1.5">
-                <p class="text-[9px] uppercase font-bold text-dourado">Orcado</p>
+                <p class="text-[0.75rem] uppercase font-bold text-dourado">Orcado</p>
                 <p class="text-xs font-bold text-vinho">R$ ${planned.toLocaleString('pt-BR')}</p>
               </div>
               <div class="bg-rose-50 rounded-lg p-1.5">
-                <p class="text-[9px] uppercase font-bold text-rose-500">Gasto</p>
+                <p class="text-[0.75rem] uppercase font-bold text-rose-500">Gasto</p>
                 <p class="text-xs font-bold text-rose-600">R$ ${spent.toLocaleString('pt-BR')}</p>
               </div>
               <div class="bg-purple-50 rounded-lg p-1.5">
-                <p class="text-[9px] uppercase font-bold text-purple-500">Fornecedores</p>
+                <p class="text-[0.75rem] uppercase font-bold text-purple-500">Fornecedores</p>
                 <p class="text-xs font-bold text-purple-600">R$ ${supplierVal.toLocaleString('pt-BR')}</p>
               </div>
             </div>
             <div class="flex justify-between items-center mb-1">
-              <span class="text-[10px] font-bold ${isOver ? 'text-rose-600' : 'text-emerald-600'}">
+              <span class="text-[0.75rem] font-bold ${isOver ? 'text-rose-600' : 'text-emerald-600'}">
                 ${isOver ? `Negativo: R$ ${Math.abs(remaining).toLocaleString('pt-BR')}` : `Saldo: R$ ${remaining.toLocaleString('pt-BR')}`}
               </span>
-              <span class="text-[10px] font-bold text-slate-500">${percent}%</span>
+              <span class="text-[0.75rem] font-bold text-slate-500">${percent}%</span>
             </div>
             <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden">
               <div class="h-full ${barColor} transition-all" style="width: ${Math.min(percent, 100)}%"></div>
@@ -796,7 +796,7 @@ function getGuestPersonCount(g) {
         else if (t.owner === 'Bia' || t.owner === 'Beatriz') borderClass = 'border-purple-400 border-l-4';
 
         let ownerTag = t.owner ? `<span class="text-xs font-medium px-2 py-0.5 rounded-full bg-slate-100 uppercase ml-2 text-slate-700">${sanitizeHTML(t.owner)}</span>` : '';
-        const prioBadge = t.priority === 'alta' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-600 ml-1">ALTA</span>' : t.priority === 'baixa' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600 ml-1">BAIXA</span>' : '';
+        const prioBadge = t.priority === 'alta' ? '<span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded bg-red-100 text-red-600 ml-1">ALTA</span>' : t.priority === 'baixa' ? '<span class="text-[0.75rem] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-600 ml-1">BAIXA</span>' : '';
         const dateStr = t.due_date ? `<span class="text-xs font-medium text-slate-700 ml-auto">${new Date(t.due_date + 'T12:00:00').toLocaleDateString('pt-BR')}</span>` : '';
         return `<div class="item-card ${isDone ? 'done opacity-60' : ''} ${isOverdue ? 'bg-red-50 border-red-200' : ''} ${borderClass}"><div class="flex items-center gap-3 flex-1"><input type="checkbox" ${isDone ? 'checked' : ''} data-action="task-toggle" data-id="${sanitizeAttr(t.id)}" /><div class="flex flex-col"><span class="${isDone ? 'line-through' : ''}">${sanitizeHTML(t.title)} ${ownerTag}${prioBadge}</span></div>${dateStr}</div><div class="flex gap-2">${t.due_date ? `<button data-action="task-calendar" data-id="${sanitizeAttr(t.id)}" class="p-1 hover:bg-blue-50 rounded text-xs" title="Agendar">📅</button>` : ''}<button data-action="task-edit" data-id="${sanitizeAttr(t.id)}" class="p-1 px-2 hover:bg-amber-50 rounded text-xs font-bold text-amber-600" title="Editar">✏️</button><button data-action="task-delete" data-id="${sanitizeAttr(t.id)}" class="p-1 hover:bg-red-50 rounded text-xs">🗑️</button></div></div>`;
       }).join('');
@@ -1101,7 +1101,7 @@ function getGuestPersonCount(g) {
         </div>`;
 
       if (nameIssues.length) {
-        html += `<p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-2">📛 Nomes idênticos (${nameIssues.length})</p>`;
+        html += `<p class="text-[0.75rem] uppercase font-bold text-slate-500 tracking-widest mb-2">📛 Nomes idênticos (${nameIssues.length})</p>`;
         nameIssues.forEach(issue => {
           html += `
             <div class="bg-red-50 border border-red-100 rounded-xl p-3 mb-3">
@@ -1111,9 +1111,9 @@ function getGuestPersonCount(g) {
                   <div class="flex items-center justify-between gap-2 bg-white rounded-lg p-2">
                     <div class="min-w-0">
                       <p class="text-xs font-semibold text-slate-800 truncate">${sanitizeHTML(g.name)}</p>
-                      <p class="text-[10px] text-slate-500">${g.phone ? sanitizeHTML(g.phone) : 'Sem telefone'} &bull; ${g.invited_by || '?'}</p>
+                      <p class="text-[0.75rem] text-slate-500">${g.phone ? sanitizeHTML(g.phone) : 'Sem telefone'} &bull; ${g.invited_by || '?'}</p>
                     </div>
-                    <button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="text-[10px] font-bold text-red-500 hover:text-red-700 whitespace-nowrap flex-shrink-0">✏️ Editar</button>
+                    <button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="text-[0.75rem] font-bold text-red-500 hover:text-red-700 whitespace-nowrap flex-shrink-0">✏️ Editar</button>
                   </div>`).join('')}
               </div>
             </div>`;
@@ -1121,7 +1121,7 @@ function getGuestPersonCount(g) {
       }
 
       if (phoneIssues.length) {
-        html += `<p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-2 mt-3">📞 Telefones repetidos (${phoneIssues.length})</p>`;
+        html += `<p class="text-[0.75rem] uppercase font-bold text-slate-500 tracking-widest mb-2 mt-3">📞 Telefones repetidos (${phoneIssues.length})</p>`;
         phoneIssues.forEach(issue => {
           html += `
             <div class="bg-amber-50 border border-amber-100 rounded-xl p-3 mb-3">
@@ -1131,9 +1131,9 @@ function getGuestPersonCount(g) {
                   <div class="flex items-center justify-between gap-2 bg-white rounded-lg p-2">
                     <div class="min-w-0">
                       <p class="text-xs font-semibold text-slate-800 truncate">${sanitizeHTML(g.name)}</p>
-                      <p class="text-[10px] text-slate-500">${sanitizeHTML(g.phone || '')}</p>
+                      <p class="text-[0.75rem] text-slate-500">${sanitizeHTML(g.phone || '')}</p>
                     </div>
-                    <button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="text-[10px] font-bold text-amber-600 hover:text-amber-800 whitespace-nowrap flex-shrink-0">✏️ Editar</button>
+                    <button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="text-[0.75rem] font-bold text-amber-600 hover:text-amber-800 whitespace-nowrap flex-shrink-0">✏️ Editar</button>
                   </div>`).join('')}
               </div>
             </div>`;
@@ -1141,23 +1141,23 @@ function getGuestPersonCount(g) {
       }
 
       if (partnerIssues.length) {
-        html += `<p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-2 mt-3">👥 Cadastrado duplo com parceiro(a) (${partnerIssues.length})</p>`;
+        html += `<p class="text-[0.75rem] uppercase font-bold text-slate-500 tracking-widest mb-2 mt-3">👥 Cadastrado duplo com parceiro(a) (${partnerIssues.length})</p>`;
         partnerIssues.forEach(issue => {
           html += `
             <div class="bg-purple-50 border border-purple-100 rounded-xl p-3 mb-3">
               <p class="text-xs font-bold text-purple-700 mb-1">&ldquo;${sanitizeHTML(issue.linked.name)}&rdquo; está cadastrado(a) como convidado individual <em>e</em> como parceiro(a) de &ldquo;${sanitizeHTML(issue.host.name)}&rdquo;</p>
-              <p class="text-[11px] text-purple-600 mb-3">Se mantiver os dois, ele/ela será contado(a) duas vezes. Remova o campo &ldquo;parceiro(a)&rdquo; do convite de ${sanitizeHTML(issue.host.name)}, ou exclua o cadastro individual de ${sanitizeHTML(issue.linked.name)}.</p>
+              <p class="text-[0.75rem] text-purple-600 mb-3">Se mantiver os dois, ele/ela será contado(a) duas vezes. Remova o campo &ldquo;parceiro(a)&rdquo; do convite de ${sanitizeHTML(issue.host.name)}, ou exclua o cadastro individual de ${sanitizeHTML(issue.linked.name)}.</p>
               <div class="flex gap-3 flex-wrap">
-                <button data-action="guest-edit" data-id="${sanitizeAttr(issue.host.id)}" class="text-[11px] font-bold text-purple-600 hover:underline">✏️ Editar ${sanitizeHTML(issue.host.name)}</button>
-                <button data-action="guest-edit" data-id="${sanitizeAttr(issue.linked.id)}" class="text-[11px] font-bold text-purple-600 hover:underline">✏️ Editar ${sanitizeHTML(issue.linked.name)}</button>
-                <button data-action="guest-delete" data-id="${sanitizeAttr(issue.linked.id)}" class="text-[11px] font-bold text-red-400 hover:text-red-600 hover:underline">🗑️ Excluir ${sanitizeHTML(issue.linked.name)}</button>
+                <button data-action="guest-edit" data-id="${sanitizeAttr(issue.host.id)}" class="text-[0.75rem] font-bold text-purple-600 hover:underline">✏️ Editar ${sanitizeHTML(issue.host.name)}</button>
+                <button data-action="guest-edit" data-id="${sanitizeAttr(issue.linked.id)}" class="text-[0.75rem] font-bold text-purple-600 hover:underline">✏️ Editar ${sanitizeHTML(issue.linked.name)}</button>
+                <button data-action="guest-delete" data-id="${sanitizeAttr(issue.linked.id)}" class="text-[0.75rem] font-bold text-red-400 hover:text-red-600 hover:underline">🗑️ Excluir ${sanitizeHTML(issue.linked.name)}</button>
               </div>
             </div>`;
         });
       }
 
       if (similarIssues.length) {
-        html += `<p class="text-[10px] uppercase font-bold text-slate-500 tracking-widest mb-2 mt-3">🔍 Possíveis duplicatas — mesmo primeiro nome (${similarIssues.length})</p>`;
+        html += `<p class="text-[0.75rem] uppercase font-bold text-slate-500 tracking-widest mb-2 mt-3">🔍 Possíveis duplicatas — mesmo primeiro nome (${similarIssues.length})</p>`;
         similarIssues.forEach(issue => {
           const firstName = issue.guests[0].name.split(' ')[0];
           html += `
@@ -1168,15 +1168,15 @@ function getGuestPersonCount(g) {
                   <div class="flex items-center justify-between gap-2 bg-white rounded-lg p-2">
                     <div class="min-w-0">
                       <p class="text-xs font-semibold text-slate-800 truncate">${sanitizeHTML(g.name)}</p>
-                      <p class="text-[10px] text-slate-500">${g.phone ? sanitizeHTML(g.phone) : 'Sem telefone'} &bull; ${sanitizeHTML(g.invited_by || '?')}</p>
+                      <p class="text-[0.75rem] text-slate-500">${g.phone ? sanitizeHTML(g.phone) : 'Sem telefone'} &bull; ${sanitizeHTML(g.invited_by || '?')}</p>
                     </div>
                     <div class="flex gap-2 flex-shrink-0">
-                      <button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="text-[10px] font-bold text-blue-600 hover:text-blue-800">✏️ Editar</button>
-                      <button data-action="guest-delete" data-id="${sanitizeAttr(g.id)}" class="text-[10px] font-bold text-red-400 hover:text-red-600">🗑️</button>
+                      <button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="text-[0.75rem] font-bold text-blue-600 hover:text-blue-800">✏️ Editar</button>
+                      <button data-action="guest-delete" data-id="${sanitizeAttr(g.id)}" class="text-[0.75rem] font-bold text-red-400 hover:text-red-600">🗑️</button>
                     </div>
                   </div>`).join('')}
               </div>
-              <p class="text-[10px] text-blue-500 mt-2 italic">Se forem pessoas diferentes, não precisa fazer nada.</p>
+              <p class="text-[0.75rem] text-blue-500 mt-2 italic">Se forem pessoas diferentes, não precisa fazer nada.</p>
             </div>`;
         });
       }
@@ -1248,9 +1248,9 @@ function getGuestPersonCount(g) {
         if (g.invited_by === 'Jefferson') borderClass = 'border-blue-400 border-l-4';
         else if (g.invited_by === 'Bia' || g.invited_by === 'Beatriz') borderClass = 'border-purple-400 border-l-4';
 
-        const thankBtn = g.rsvp_status === 'confirmado' ? `<button data-action="guest-thank" data-id="${sanitizeAttr(g.id)}" class="bg-rose-50 text-rose-600 text-[10px] px-3 py-1 rounded-full flex items-center gap-1">❤️ Agradecer</button>` : '';
+        const thankBtn = g.rsvp_status === 'confirmado' ? `<button data-action="guest-thank" data-id="${sanitizeAttr(g.id)}" class="bg-rose-50 text-rose-600 text-[0.75rem] px-3 py-1 rounded-full flex items-center gap-1">❤️ Agradecer</button>` : '';
 
-        return `<div class="item-card ${g.rsvp_status === 'confirmado' ? 'confirmed' : ''} ${borderClass}"><div class="flex-1"><p class="font-bold flex items-center gap-2">${sanitizeHTML(g.name)} ${g.is_vip ? '⭐' : ''}</p><p class="text-xs font-medium text-slate-700 uppercase">${sanitizeHTML(g.invited_by)} • ${sanitizeHTML(g.rsvp_status)}${g.partner_name ? ' • 💑 ' + sanitizeHTML(g.partner_name) : ''}${g.rsvp_lunch ? ' • 🍽️ Almoço: ' + (g.rsvp_lunch === 'sim' ? 'Sim' : 'Não') : (g.rsvp_status === 'confirmado' ? ' • ⏳ Almoço?' : '')}${g.plus_ones > 0 ? ' • 👥 +' + g.plus_ones : ''}</p></div><div class="flex flex-wrap gap-1">${thankBtn}<button data-action="guest-preview" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-xs font-medium px-3 py-1 rounded-full">👁 Ver</button><button data-action="guest-copy" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-[10px] px-3 py-1 rounded-full">Copiar</button><button data-action="guest-whatsapp" data-id="${sanitizeAttr(g.id)}" class="bg-emerald-500 text-white text-[10px] px-3 py-1 rounded-full">Whats</button><button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="bg-amber-100 text-[10px] px-3 py-1 rounded-full">✏️ Editar</button><button data-action="guest-delete" data-id="${sanitizeAttr(g.id)}" class="text-red-500 text-[10px] px-3 py-1 rounded-full">🗑️</button></div></div>`;
+        return `<div class="item-card ${g.rsvp_status === 'confirmado' ? 'confirmed' : ''} ${borderClass}"><div class="flex-1"><p class="font-bold flex items-center gap-2">${sanitizeHTML(g.name)} ${g.is_vip ? '⭐' : ''}</p><p class="text-xs font-medium text-slate-700 uppercase">${sanitizeHTML(g.invited_by)} • ${sanitizeHTML(g.rsvp_status)}${g.partner_name ? ' • 💑 ' + sanitizeHTML(g.partner_name) : ''}${g.rsvp_lunch ? ' • 🍽️ Almoço: ' + (g.rsvp_lunch === 'sim' ? 'Sim' : 'Não') : (g.rsvp_status === 'confirmado' ? ' • ⏳ Almoço?' : '')}${g.plus_ones > 0 ? ' • 👥 +' + g.plus_ones : ''}</p></div><div class="flex flex-wrap gap-1">${thankBtn}<button data-action="guest-preview" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-xs font-medium px-3 py-1 rounded-full">👁 Ver</button><button data-action="guest-copy" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-[0.75rem] px-3 py-1 rounded-full">Copiar</button><button data-action="guest-whatsapp" data-id="${sanitizeAttr(g.id)}" class="bg-emerald-500 text-white text-[0.75rem] px-3 py-1 rounded-full">Whats</button><button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="bg-amber-100 text-[0.75rem] px-3 py-1 rounded-full">✏️ Editar</button><button data-action="guest-delete" data-id="${sanitizeAttr(g.id)}" class="text-red-500 text-[0.75rem] px-3 py-1 rounded-full">🗑️</button></div></div>`;
       }).join('');
       updateOverviewStats();
       if (window.lucide) lucide.createIcons();
@@ -1979,13 +1979,13 @@ function getGuestPersonCount(g) {
 
         return `<div class="bg-white rounded-xl border border-slate-100 p-3 shadow-sm">
   <div class="flex flex-wrap items-center gap-1.5 mb-1">
-    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${actionBadge}">${actionLabel}</span>
-    <span class="text-[12px] font-bold text-vinho">${sanitizeHTML(who)}</span>
-    <span class="text-[11px] text-slate-400">em</span>
-    <span class="text-[11px] font-semibold text-slate-700">${sanitizeHTML(table)}</span>
+    <span class="text-[0.75rem] font-bold px-2 py-0.5 rounded-full ${actionBadge}">${actionLabel}</span>
+    <span class="text-[0.75rem] font-bold text-vinho">${sanitizeHTML(who)}</span>
+    <span class="text-[0.75rem] text-slate-400">em</span>
+    <span class="text-[0.75rem] font-semibold text-slate-700">${sanitizeHTML(table)}</span>
   </div>
-  ${item ? `<p class="text-[11px] text-slate-500 truncate max-w-full">“${sanitizeHTML(item)}”</p>` : ''}
-  <p class="text-[10px] text-slate-400 mt-1">${dateStr} às ${timeStr}</p>
+  ${item ? `<p class="text-[0.75rem] text-slate-500 truncate max-w-full">“${sanitizeHTML(item)}”</p>` : ''}
+  <p class="text-[0.75rem] text-slate-400 mt-1">${dateStr} às ${timeStr}</p>
 </div>`;
       }).join('');
     }
@@ -2031,7 +2031,7 @@ function getGuestPersonCount(g) {
             <div>
               <div class="flex justify-between items-start mb-2">
                 <h4 class="font-bold text-vinho">${sanitizeHTML(s.name)}</h4>
-                <span class="text-[10px] font-bold px-2 py-1 rounded-full uppercase ${color}">${sanitizeHTML(s.status || 'Pendente')}</span>
+                <span class="text-[0.75rem] font-bold px-2 py-1 rounded-full uppercase ${color}">${sanitizeHTML(s.status || 'Pendente')}</span>
               </div>
               <p class="text-xs font-medium text-slate-700 uppercase tracking-widest font-semibold">${sanitizeHTML(s.category || 'Fornecedor')}</p>
               <div class="flex flex-wrap gap-3 mt-3">
@@ -2247,19 +2247,19 @@ function getGuestPersonCount(g) {
                   <h4 class="font-bold text-slate-800 leading-tight">${sanitizeHTML(item.name)}</h4>
                   <p class="text-xs text-slate-400 mt-0.5">${sanitizeHTML(item.category || 'Sem categoria')}</p>
                 </div>
-                <span class="text-[10px] font-bold px-2 py-1 rounded-full uppercase flex-shrink-0 ${statusColor}">${statusLabel}</span>
+                <span class="text-[0.75rem] font-bold px-2 py-1 rounded-full uppercase flex-shrink-0 ${statusColor}">${statusLabel}</span>
               </div>
               ${item.promised_by ? `
-                <div class="inline-flex items-center gap-1.5 bg-purple-50 border border-purple-100 text-purple-700 text-[11px] font-semibold px-2.5 py-1 rounded-full mb-2 w-fit">
+                <div class="inline-flex items-center gap-1.5 bg-purple-50 border border-purple-100 text-purple-700 text-[0.75rem] font-semibold px-2.5 py-1 rounded-full mb-2 w-fit">
                   🎁 <span class="truncate max-w-[160px]">${sanitizeHTML(item.promised_by)}</span>
                 </div>` : ''}
 
               ${hasPreview ? `
                 <div class="bg-slate-50 rounded-xl p-2.5 mb-3 border border-slate-100">
-                  <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400">${sanitizeHTML(item.link_domain || '')}</p>
+                  <p class="text-[0.75rem] font-bold uppercase tracking-widest text-slate-400">${sanitizeHTML(item.link_domain || '')}</p>
                   ${item.link_title ? `<p class="text-xs font-semibold text-slate-700 line-clamp-2 mt-0.5">${sanitizeHTML(item.link_title)}</p>` : ''}
-                  ${item.link_description ? `<p class="text-[11px] text-slate-400 line-clamp-1 mt-0.5">${sanitizeHTML(item.link_description)}</p>` : ''}
-                  ${item.buy_link ? `<a href="${sanitizeAttr(item.buy_link)}" target="_blank" rel="noopener noreferrer" class="text-[10px] text-blue-500 hover:underline font-bold mt-1 inline-block">Abrir link →</a>` : ''}
+                  ${item.link_description ? `<p class="text-[0.75rem] text-slate-400 line-clamp-1 mt-0.5">${sanitizeHTML(item.link_description)}</p>` : ''}
+                  ${item.buy_link ? `<a href="${sanitizeAttr(item.buy_link)}" target="_blank" rel="noopener noreferrer" class="text-[0.75rem] text-blue-500 hover:underline font-bold mt-1 inline-block">Abrir link →</a>` : ''}
                 </div>
               ` : item.buy_link ? `
                 <a href="${sanitizeAttr(item.buy_link)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-500 hover:underline font-bold mb-3 flex items-center gap-1 min-w-0">
@@ -2278,7 +2278,7 @@ function getGuestPersonCount(g) {
                       ? `<span class="text-xs font-semibold text-purple-400">💰 Valor a confirmar</span>`
                       : `<span class="text-xs text-slate-300">Sem preço</span>`
                   }
-                  <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${prioColor}">${sanitizeHTML(item.priority || 'Média')}</span>
+                  <span class="text-[0.75rem] px-2 py-0.5 rounded-full font-bold ${prioColor}">${sanitizeHTML(item.priority || 'Média')}</span>
                 </div>
                 <div class="flex items-center">
                   <button data-action="hi-toggle-status" data-id="${sanitizeAttr(item.id)}"
@@ -2566,7 +2566,7 @@ function getGuestPersonCount(g) {
            class="block rounded-xl overflow-hidden border border-slate-200 bg-white shadow-sm hover:shadow-md transition-all">
           ${data.image ? `<img src="${sanitizeAttr(data.image)}" alt="" class="w-full h-44 object-cover" onerror="this.style.display='none'" />` : ''}
           <div class="p-3 border-t border-slate-100">
-            <p class="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-0.5">${sanitizeHTML(data.domain || '')}</p>
+            <p class="text-[0.75rem] font-bold uppercase tracking-widest text-slate-400 mb-0.5">${sanitizeHTML(data.domain || '')}</p>
             ${displayTitle ? `<p class="text-sm font-semibold text-slate-800 leading-snug line-clamp-2">${sanitizeHTML(displayTitle)}</p>` : ''}
             ${data.description ? `<p class="text-xs text-slate-500 mt-1 line-clamp-2">${sanitizeHTML(data.description)}</p>` : ''}
           </div>
@@ -2674,7 +2674,7 @@ function getGuestPersonCount(g) {
 
     // === GALERIA DOS CONVIDADOS & QR CODE ===
     function getGalleryPublicUrl() {
-      return new URL('galeria.html', window.location.href).href;
+      return new URL('galeria.html#convidados', window.location.href).href;
     }
 
     function initAdminGallery() {
@@ -2763,11 +2763,11 @@ function getGuestPersonCount(g) {
             <div class="p-2.5 flex-1 flex flex-col justify-between gap-2">
               <div>
                 <p class="text-xs font-bold text-vinho truncate">${safeGuest}</p>
-                ${safeCaption ? `<p class="text-[11px] text-slate-600 line-clamp-2">${safeCaption}</p>` : ''}
-                <p class="text-[10px] text-slate-400 mt-0.5">${sanitizeHTML(dateStr)}</p>
+                ${safeCaption ? `<p class="text-[0.75rem] text-slate-600 line-clamp-2">${safeCaption}</p>` : ''}
+                <p class="text-[0.75rem] text-slate-400 mt-0.5">${sanitizeHTML(dateStr)}</p>
               </div>
               <button type="button" data-delete-photo-id="${safeId}" data-delete-photo-path="${safePath}"
-                class="w-full py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-semibold transition">
+                class="w-full py-1.5 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[0.75rem] font-semibold transition">
                 Excluir
               </button>
             </div>

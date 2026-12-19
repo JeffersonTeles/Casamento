@@ -6,28 +6,220 @@
   <title>Galeria de Fotos — Jefferson &amp; Beatriz</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
 
-  <link rel="icon"
-    href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📸</text></svg>">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a1a2e' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z'/%3E%3Ccircle cx='12' cy='13' r='3'/%3E%3C/svg%3E">
 
   <meta name="description"
-    content="Compartilhe as fotos que você tirou no casamento de Jefferson & Beatriz! Tire na hora ou envie da galeria." />
-  <meta property="og:title" content="Galeria de Fotos — Jefferson & Beatriz" />
+    content="Veja as fotos do civil e do religioso de Jefferson & Beatriz e compartilhe as fotos que você tirou no grande dia!" />
+  <meta property="og:title" content="Galeria de Fotos — Jefferson &amp; Beatriz" />
   <meta property="og:description" content="Registre e compartilhe os melhores momentos do nosso grande dia." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://casamento-ten-rho.vercel.app/galeria.html" />
+  <meta property="og:image" content="https://casamento-ten-rho.vercel.app/img/og/og-fotos.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Galeria de fotos do casamento de Jefferson e Beatriz" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Galeria de Fotos — Jefferson &amp; Beatriz" />
+  <meta name="twitter:description" content="Registre e compartilhe os melhores momentos do nosso grande dia." />
+  <meta name="twitter:image" content="https://casamento-ten-rho.vercel.app/img/og/og-fotos.jpg" />
   <meta name="theme-color" content="#1a1a2e" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-  <link rel="stylesheet" href="./css/output.css?v=3" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/output.css?v=12" />
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./css/fonts.css?v=1" />
 
   <script src="https://unpkg.com/@supabase/supabase-js@2.39.3/dist/umd/supabase.js" crossorigin="anonymous" defer></script>
-  <script src="./js/config.js?v=3" defer></script>
-  <script src="./js/sanitize.js?v=3" defer></script>
+  <script src="./js/config.js" defer></script>
+  <script src="./js/sanitize.js?v=4" defer></script>
   <script src="./js/shared.js?v=3" defer></script>
-  <script src="./js/components.js?v=3" defer></script>
-  <script src="./js/galeria.js?v=3" defer></script>
+  <script src="./js/components.js?v=5" defer></script>
+  <script src="./js/galeria.js?v=7" defer></script>
   <style>
+    [hidden] { display: none !important; }
+
+    /* Abas da galeria */
+    .gal-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.5rem;
+      max-width: 44rem;
+      margin: 0 auto 2rem;
+      scroll-margin-top: 5.5rem;
+    }
+    @media (max-width: 767px) {
+      /* No celular o cabeçalho ocupa duas linhas; afasta mais para a barra de abas não ficar escondida */
+      .gal-tabs { scroll-margin-top: 9rem; }
+    }
+    .gal-tab {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.7rem 1.15rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(26, 26, 46, 0.12);
+      background: rgba(255, 255, 255, 0.7);
+      color: rgba(26, 26, 46, 0.72);
+      font-size: 0.8rem;
+      font-weight: 600;
+      line-height: 1;
+      cursor: pointer;
+      transition: background 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    .gal-tab:hover {
+      background: #fff;
+      border-color: rgba(201, 169, 110, 0.6);
+      color: #1a1a2e;
+    }
+    .gal-tab[aria-selected="true"] {
+      background: #1a1a2e;
+      border-color: #1a1a2e;
+      color: #fff;
+      box-shadow: 0 12px 28px -14px rgba(26, 26, 46, 0.65);
+    }
+    @media (max-width: 420px) {
+      .gal-tab { padding: 0.6rem 0.8rem; font-size: 0.72rem; }
+    }
+
+    /* Mosaico das fotos do civil (sem cortar as fotos) */
+    .civil-grid {
+      columns: 2;
+      column-gap: 0.75rem;
+    }
+    @media (min-width: 640px) { .civil-grid { columns: 3; } }
+    @media (min-width: 900px) { .civil-grid { columns: 4; } }
+    .civil-item {
+      display: block;
+      width: 100%;
+      margin: 0 0 0.75rem;
+      padding: 0;
+      border: 1px solid rgba(201, 169, 110, 0.55);
+      background: transparent;
+      break-inside: avoid;
+      cursor: zoom-in;
+      border-radius: 1rem;
+      overflow: hidden;
+      box-shadow:
+        0 14px 30px -20px rgba(26, 26, 46, 0.45),
+        0 2px 6px rgba(26, 26, 46, 0.06);
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+    .civil-item:hover {
+      border-color: rgba(201, 169, 110, 0.95);
+      box-shadow:
+        0 20px 40px -22px rgba(26, 26, 46, 0.55),
+        0 2px 8px rgba(26, 26, 46, 0.08);
+    }
+    .civil-item img {
+      display: block;
+      width: 100%;
+      height: auto;
+      transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+    }
+    .civil-item:hover img { transform: scale(1.02); opacity: 0.94; }
+
+    /* Hero do religioso: medalhão com foto e alianças animadas */
+    .rel-hero {
+      position: relative;
+      width: 8.5rem;
+      height: 8.5rem;
+      margin: 0 auto 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    @media (max-width: 420px) {
+      .rel-hero { width: 7.5rem; height: 7.5rem; }
+    }
+    .rel-halo {
+      position: absolute;
+      inset: -16%;
+      border-radius: 9999px;
+      background: radial-gradient(circle,
+        rgba(201, 169, 110, 0.4) 0%,
+        rgba(201, 169, 110, 0.14) 45%,
+        rgba(201, 169, 110, 0) 70%);
+      animation: rel-halo 5.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .rel-medallion {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 9999px;
+      overflow: hidden;
+      background: #f3ece0;
+      border: 3px solid #fff;
+      box-shadow:
+        0 0 0 1px rgba(201, 169, 110, 0.55),
+        0 16px 32px -16px rgba(26, 26, 46, 0.5);
+      animation: rel-float 5.5s ease-in-out infinite;
+    }
+    .rel-photo {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 50% 50%;
+      animation: rel-kenburns 16s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+    .rel-shine {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(105deg,
+        transparent 38%,
+        rgba(255, 255, 255, 0.55) 48%,
+        transparent 58%);
+      transform: translateX(-130%);
+      animation: rel-shine 6.5s ease-in-out 1.2s infinite;
+      pointer-events: none;
+    }
+    .rel-badge {
+      position: absolute;
+      right: -0.2rem;
+      bottom: -0.2rem;
+      width: 2.9rem;
+      height: 2.9rem;
+      border-radius: 9999px;
+      background: #fff;
+      border: 1px solid rgba(201, 169, 110, 0.5);
+      box-shadow: 0 8px 18px -8px rgba(26, 26, 46, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: rel-badge 4.5s ease-in-out infinite;
+    }
+    .rel-badge svg { width: 1.7rem; height: 1.7rem; }
+
+    @keyframes rel-float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    @keyframes rel-badge {
+      0%, 100% { transform: translateY(0) rotate(-5deg); }
+      50% { transform: translateY(-3px) rotate(5deg); }
+    }
+    @keyframes rel-halo {
+      0%, 100% { transform: scale(0.92); opacity: 0.55; }
+      50% { transform: scale(1.07); opacity: 1; }
+    }
+    @keyframes rel-kenburns {
+      0% { transform: scale(1); }
+      100% { transform: scale(1.09); }
+    }
+    @keyframes rel-shine {
+      0%, 55% { transform: translateX(-130%); }
+      85%, 100% { transform: translateX(130%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .rel-halo, .rel-medallion, .rel-photo, .rel-badge { animation: none; }
+      .rel-shine { display: none; }
+    }
+
     @keyframes hg-flip {
       0%, 82% { transform: rotate(0deg); }
       94%, 100% { transform: rotate(180deg); }
@@ -49,12 +241,8 @@
       animation: hg-flip 6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
       transform-origin: center;
     }
-    .hg-sand-top {
-      animation: hg-top-sand 6s linear infinite;
-    }
-    .hg-sand-bottom {
-      animation: hg-bottom-sand 6s linear infinite;
-    }
+    .hg-sand-top { animation: hg-top-sand 6s linear infinite; }
+    .hg-sand-bottom { animation: hg-bottom-sand 6s linear infinite; }
     .hg-stream {
       stroke-dasharray: 4 3;
       animation: hg-stream 6s linear infinite;
@@ -62,7 +250,7 @@
   </style>
 </head>
 
-<body class="bg-creme text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-champagne text-slate-800 antialiased min-h-screen flex flex-col">
 
   <site-header></site-header>
 
@@ -71,192 +259,337 @@
     <!-- Cabeçalho -->
     <section class="text-center max-w-2xl mx-auto mb-8">
       <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-dourado/15 text-vinho text-xs font-semibold tracking-wider uppercase mb-3">
-        <span>📸</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
+        </svg>
         <span>Galeria</span>
       </div>
       <h1 class="font-titulo text-4xl md:text-5xl font-bold text-vinho">
         Nossos Momentos Juntos
       </h1>
       <p class="mt-3 text-sm md:text-base text-slate-600">
-        O filme e as fotos do civil já estão aqui. No dia do casamento e no dia seguinte, vocês também podem tirar e enviar as fotos de vocês.
+        Cada fase da nossa história em um só lugar: o civil, o religioso e as fotos que vocês enviarem.
       </p>
       <div id="adminPreviewBadge" class="hidden mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-300">
-        <span>🔑 Modo Admin ativo — prévia liberada fora da data do evento</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="7.5" cy="15.5" r="5.5" />
+          <path d="m21 2-9.6 9.6" />
+          <path d="m15.5 7.5 3 3L22 7l-3-3" />
+        </svg>
+        <span>Modo Admin ativo — prévia liberada fora da data do evento</span>
       </div>
     </section>
 
-    <section id="officialAlbum" class="space-y-8 mb-10">
-      <div class="max-w-2xl mx-auto">
+    <!-- Abas -->
+    <div class="gal-tabs" role="tablist" aria-label="Seções da galeria">
+      <button type="button" class="gal-tab" id="tab-civil" data-tab-target="civil" role="tab"
+        aria-selected="true" aria-controls="panel-civil">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="12" r="5.5" />
+          <circle cx="15" cy="12" r="5.5" />
+        </svg>
+        <span>Nosso Civil</span>
+      </button>
+      <button type="button" class="gal-tab" id="tab-religioso" data-tab-target="religioso" role="tab"
+        aria-selected="false" aria-controls="panel-religioso">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2v4" />
+          <path d="M10 4h4" />
+          <path d="M5 22V12l7-5 7 5v10" />
+          <path d="M10 22v-4a2 2 0 0 1 4 0v4" />
+          <path d="M8 13v2" />
+          <path d="M16 13v2" />
+        </svg>
+        <span>Religioso</span>
+      </button>
+      <button type="button" class="gal-tab" id="tab-convidados" data-tab-target="convidados" role="tab"
+        aria-selected="false" aria-controls="panel-convidados">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+          <circle cx="12" cy="13" r="3" />
+        </svg>
+        <span>Fotos dos Convidados</span>
+      </button>
+    </div>
+
+    <!-- ABA: NOSSO CIVIL -->
+    <section id="panel-civil" class="gal-panel" role="tabpanel" aria-labelledby="tab-civil">
+      <div class="max-w-2xl mx-auto mb-8">
         <h2 class="font-titulo text-2xl font-bold text-vinho mb-3">O filme do civil</h2>
-        <video class="w-full rounded-3xl bg-black shadow-sm border border-dourado/20" controls playsinline preload="metadata"
-          poster="img/galeria/foto-01.jpg">
-          <source src="img/galeria/casamento-civil-reel.mp4" type="video/mp4" />
-        </video>
+        <div class="flex justify-center">
+          <video class="rounded-3xl bg-black shadow-sm border border-dourado/20" controls playsinline preload="metadata"
+            style="max-height: 60vh; max-width: 100%; width: auto; height: auto;"
+            poster="img/galeria/foto-05.jpg">
+            <source src="img/galeria/casamento-civil-reel.mp4" type="video/mp4" />
+          </video>
+        </div>
       </div>
       <div>
-        <h2 class="font-titulo text-2xl font-bold text-vinho mb-3">Fotos</h2>
-        <div id="officialGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4"></div>
+        <div class="flex items-end justify-between gap-3 mb-3">
+          <h2 class="font-titulo text-2xl font-bold text-vinho">Fotos do civil</h2>
+          <span id="civilCount" class="text-xs font-semibold text-slate-500"></span>
+        </div>
+        <div id="officialGrid" class="civil-grid"></div>
       </div>
     </section>
 
-    <!-- Aviso antes do dia ou após o prazo de envio -->
-    <section id="galleryLocked" class="hidden max-w-xl mx-auto bg-white rounded-3xl shadow-sm border border-dourado/20 p-8 text-center mb-10">
-      <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-b from-vinho/5 to-dourado/10 border border-dourado/20 flex items-center justify-center mb-5 shadow-inner">
-        <svg class="hg-wrapper w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <clipPath id="hgTopBulb">
-              <path d="M18 11 H46 C46 21 37 28 32 31 C27 28 18 21 18 11 Z" />
-            </clipPath>
-            <clipPath id="hgBottomBulb">
-              <path d="M32 33 C37 36 46 43 46 53 H18 C18 43 27 36 32 33 Z" />
-            </clipPath>
-            <linearGradient id="hgSandGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stop-color="#e3c58b" />
-              <stop offset="100%" stop-color="#b58d47" />
-            </linearGradient>
-          </defs>
-
-          <!-- Vidro de fundo -->
-          <path d="M18 11 H46 C46 21 37 28 32 31 C27 28 18 21 18 11 Z" fill="#f8f4ec" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round" />
-          <path d="M32 33 C37 36 46 43 46 53 H18 C18 43 27 36 32 33 Z" fill="#f8f4ec" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round" />
-
-          <!-- Areia superior -->
-          <g clip-path="url(#hgTopBulb)">
-            <rect class="hg-sand-top" x="14" y="13" width="36" height="24" fill="url(#hgSandGrad)" />
-          </g>
-
-          <!-- Fio de areia caindo -->
-          <line class="hg-stream" x1="32" y1="31" x2="32" y2="52" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" />
-
-          <!-- Areia inferior -->
-          <g clip-path="url(#hgBottomBulb)">
-            <path class="hg-sand-bottom" d="M14 54 L32 37 L50 54 Z" fill="url(#hgSandGrad)" />
-          </g>
-
-          <!-- Brilho no vidro -->
-          <path d="M21 14 C21 19 25 23 28 26" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity="0.75" />
-          <path d="M21 50 C21 45 25 41 28 38" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
-
-          <!-- Tampas superior e inferior -->
-          <rect x="14" y="7" width="36" height="4.5" rx="2.25" fill="#1a1a2e" />
-          <rect x="14" y="52.5" width="36" height="4.5" rx="2.25" fill="#1a1a2e" />
-          <rect x="16" y="8" width="32" height="1.2" rx="0.6" fill="#c9a96e" opacity="0.7" />
-          <rect x="16" y="53.5" width="32" height="1.2" rx="0.6" fill="#c9a96e" opacity="0.7" />
-        </svg>
-      </div>
-      <h2 id="lockedTitle" class="font-titulo text-2xl md:text-3xl font-bold text-vinho">
-        A galeria abre no grande dia!
-      </h2>
-      <p id="lockedMessage" class="mt-3 text-sm md:text-base text-slate-600 leading-relaxed">
-        Este espaço ficará disponível apenas no dia do casamento (06/02/2027) e no dia seguinte (07/02/2027) para vocês compartilharem suas fotos.
-      </p>
-      <div id="lockedCountdown" class="hidden mt-5 grid grid-cols-4 gap-2 max-w-xs mx-auto">
-        <div class="rounded-2xl bg-creme border border-dourado/20 py-2.5 px-1">
-          <p id="lkDays" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500 mt-1">Dias</p>
-        </div>
-        <div class="rounded-2xl bg-creme border border-dourado/20 py-2.5 px-1">
-          <p id="lkHours" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500 mt-1">Horas</p>
-        </div>
-        <div class="rounded-2xl bg-creme border border-dourado/20 py-2.5 px-1">
-          <p id="lkMins" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500 mt-1">Min</p>
-        </div>
-        <div class="rounded-2xl bg-creme border border-dourado/20 py-2.5 px-1">
-          <p id="lkSecs" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
-          <p class="text-[10px] uppercase tracking-wider text-slate-500 mt-1">Seg</p>
-        </div>
-      </div>
-      <div class="mt-6 flex flex-wrap justify-center gap-3">
-        <a href="index.html"
-          class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-vinho text-white text-sm font-semibold hover:opacity-95 transition">
-          Voltar para o início
-        </a>
-        <a href="gifts.html"
-          class="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-vinho/25 text-vinho text-sm font-semibold hover:bg-vinho/5 transition">
-          Ver lista de presentes
-        </a>
-      </div>
-    </section>
-
-    <!-- Envio só no dia do casamento e no dia seguinte -->
-    <section id="galleryUnlocked" class="hidden space-y-8">
-
-      <!-- Card de Upload -->
-      <div id="uploadCard" class="bg-white rounded-3xl shadow-sm border border-dourado/20 p-5 md:p-8 max-w-2xl mx-auto">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-          <div>
-            <label for="guestNameInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
-              Seu nome (opcional)
-            </label>
-            <input id="guestNameInput" type="text" maxlength="60" placeholder="Ex.: Tia Maria, João..."
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-dourado transition" />
+    <!-- ABA: RELIGIOSO -->
+    <section id="panel-religioso" class="gal-panel" role="tabpanel" aria-labelledby="tab-religioso" hidden>
+      <div class="max-w-xl mx-auto bg-white rounded-3xl shadow-sm border border-dourado/20 p-8 text-center">
+        <div class="rel-hero" aria-hidden="true">
+          <span class="rel-halo"></span>
+          <div class="rel-medallion">
+            <img class="rel-photo" src="img/galeria/civil/thumb/01.jpg" alt="" loading="lazy" />
+            <span class="rel-shine"></span>
           </div>
-          <div>
-            <label for="photoCaptionInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
-              Legenda curta (opcional)
-            </label>
-            <input id="photoCaptionInput" type="text" maxlength="140" placeholder="Ex.: Na pista de dança!"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-dourado transition" />
+          <div class="rel-badge">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="relGoldGrad" x1="4" y1="7" x2="20" y2="17" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#e6cf9f" />
+                  <stop offset="100%" stop-color="#b58d47" />
+                </linearGradient>
+              </defs>
+              <circle cx="9.2" cy="12" r="5" stroke="url(#relGoldGrad)" stroke-width="1.7" />
+              <circle cx="14.8" cy="12" r="5" stroke="url(#relGoldGrad)" stroke-width="1.7" />
+            </svg>
           </div>
         </div>
-
-        <!-- Inputs ocultos -->
-        <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
-        <input id="galleryInput" type="file" accept="image/*" multiple class="hidden" />
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <button id="btnTakePhoto" type="button"
-            class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-vinho text-white font-semibold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-sm">
-            <span class="text-lg">📷</span>
-            <span>Tirar foto agora</span>
-          </button>
-          <button id="btnPickGallery" type="button"
-            class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-dourado/15 text-vinho border border-dourado/40 font-semibold text-sm hover:bg-dourado/25 active:scale-[0.99] transition">
-            <span class="text-lg">🖼️</span>
-            <span>Escolher da galeria</span>
-          </button>
-        </div>
-
-        <p class="mt-3 text-[11px] text-slate-500 text-center">
-          As fotos são otimizadas automaticamente no seu celular antes do envio para carregar rapidinho.
+        <h2 class="font-titulo text-2xl md:text-3xl font-bold text-vinho">O religioso é logo ali</h2>
+        <p class="mt-3 text-sm md:text-base text-slate-600 leading-relaxed">
+          No dia <strong>06 de fevereiro de 2027</strong>, às 08h, na Capela São Maximiliano Maria Kolbe.
+          As fotos e o filme do religioso serão publicados aqui depois do grande dia.
         </p>
 
-        <!-- Barra de progresso do upload -->
-        <div id="uploadProgressBox" class="hidden mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
-          <div class="flex items-center justify-between text-xs font-semibold text-vinho mb-1.5">
-            <span id="uploadProgressText">Preparando fotos...</span>
-            <span id="uploadProgressPercent">0%</span>
+        <div id="relCountdown" class="mt-6 grid grid-cols-4 gap-2 max-w-xs mx-auto">
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="relDays" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Dias</p>
           </div>
-          <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
-            <div id="uploadProgressBar" class="h-full bg-vinho transition-all duration-200" style="width: 0%"></div>
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="relHours" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Horas</p>
+          </div>
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="relMins" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Min</p>
+          </div>
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="relSecs" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Seg</p>
           </div>
         </div>
-      </div>
+        <p id="relCountdownNote" class="mt-3 text-xs text-slate-500">Contagem regressiva para a cerimônia.</p>
 
-      <!-- Barra de contagem + atualizar -->
-      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-        <div class="flex items-center gap-2">
-          <h2 class="font-titulo text-2xl font-bold text-vinho">Mural de Fotos</h2>
-          <span id="photosCountBadge" class="px-2.5 py-0.5 rounded-full bg-vinho/10 text-vinho text-xs font-bold">0</span>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <a href="index.html#local"
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-vinho text-white text-sm font-semibold hover:opacity-95 transition">
+            Como chegar
+          </a>
+          <button type="button" data-goto-tab="convidados"
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-vinho/25 text-vinho text-sm font-semibold hover:bg-vinho/5 transition">
+            Fotos dos convidados
+          </button>
         </div>
-        <button id="btnRefreshGallery" type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-vinho hover:bg-white border border-transparent hover:border-slate-200 transition">
-          <span>↻</span>
-          <span>Atualizar</span>
-        </button>
       </div>
+    </section>
 
-      <!-- Grid de fotos -->
-      <div id="galleryEmpty" class="hidden text-center py-12 bg-white/60 rounded-3xl border border-dashed border-slate-300">
-        <p class="text-3xl mb-2">✨</p>
-        <p class="text-sm font-semibold text-slate-700">Ainda não há fotos por aqui.</p>
-        <p class="text-xs text-slate-500 mt-1">Seja o primeiro a registrar um momento especial!</p>
-      </div>
+    <!-- ABA: FOTOS DOS CONVIDADOS -->
+    <section id="panel-convidados" class="gal-panel" role="tabpanel" aria-labelledby="tab-convidados" hidden>
 
-      <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4"></div>
+      <!-- Aviso antes do dia ou após o prazo de envio -->
+      <section id="galleryLocked" class="hidden max-w-xl mx-auto bg-white rounded-3xl shadow-sm border border-dourado/20 p-8 text-center">
+        <div class="w-24 h-24 mx-auto rounded-3xl bg-gradient-to-b from-vinho/5 to-dourado/10 border border-dourado/20 flex items-center justify-center mb-5 shadow-inner">
+          <svg class="hg-wrapper w-14 h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <defs>
+              <clipPath id="hgTopBulb">
+                <path d="M18 11 H46 C46 21 37 28 32 31 C27 28 18 21 18 11 Z" />
+              </clipPath>
+              <clipPath id="hgBottomBulb">
+                <path d="M32 33 C37 36 46 43 46 53 H18 C18 43 27 36 32 33 Z" />
+              </clipPath>
+              <linearGradient id="hgSandGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#e3c58b" />
+                <stop offset="100%" stop-color="#b58d47" />
+              </linearGradient>
+            </defs>
 
+            <!-- Vidro de fundo -->
+            <path d="M18 11 H46 C46 21 37 28 32 31 C27 28 18 21 18 11 Z" fill="#f8f4ec" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round" />
+            <path d="M32 33 C37 36 46 43 46 53 H18 C18 43 27 36 32 33 Z" fill="#f8f4ec" stroke="#1a1a2e" stroke-width="1.8" stroke-linejoin="round" />
+
+            <!-- Areia superior -->
+            <g clip-path="url(#hgTopBulb)">
+              <rect class="hg-sand-top" x="14" y="13" width="36" height="24" fill="url(#hgSandGrad)" />
+            </g>
+
+            <!-- Fio de areia caindo -->
+            <line class="hg-stream" x1="32" y1="31" x2="32" y2="52" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" />
+
+            <!-- Areia inferior -->
+            <g clip-path="url(#hgBottomBulb)">
+              <path class="hg-sand-bottom" d="M14 54 L32 37 L50 54 Z" fill="url(#hgSandGrad)" />
+            </g>
+
+            <!-- Brilho no vidro -->
+            <path d="M21 14 C21 19 25 23 28 26" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity="0.75" />
+            <path d="M21 50 C21 45 25 41 28 38" stroke="white" stroke-width="1.6" stroke-linecap="round" opacity="0.6" />
+
+            <!-- Tampas superior e inferior -->
+            <rect x="14" y="7" width="36" height="4.5" rx="2.25" fill="#1a1a2e" />
+            <rect x="14" y="52.5" width="36" height="4.5" rx="2.25" fill="#1a1a2e" />
+            <rect x="16" y="8" width="32" height="1.2" rx="0.6" fill="#c9a96e" opacity="0.7" />
+            <rect x="16" y="53.5" width="32" height="1.2" rx="0.6" fill="#c9a96e" opacity="0.7" />
+          </svg>
+        </div>
+        <h2 id="lockedTitle" class="font-titulo text-2xl md:text-3xl font-bold text-vinho">
+          A galeria abre no grande dia!
+        </h2>
+        <p id="lockedMessage" class="mt-3 text-sm md:text-base text-slate-600 leading-relaxed">
+          Este espaço ficará disponível apenas no dia do casamento (06/02/2027) e no dia seguinte (07/02/2027) para vocês compartilharem suas fotos.
+        </p>
+        <div id="lockedCountdown" class="hidden mt-5 grid grid-cols-4 gap-2 max-w-xs mx-auto">
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="lkDays" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Dias</p>
+          </div>
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="lkHours" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Horas</p>
+          </div>
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="lkMins" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Min</p>
+          </div>
+          <div class="rounded-2xl bg-champagne border border-dourado/20 py-2.5 px-1">
+            <p id="lkSecs" class="font-titulo text-2xl font-bold text-vinho leading-none">00</p>
+            <p class="text-[0.75rem] uppercase tracking-wider text-slate-500 mt-1">Seg</p>
+          </div>
+        </div>
+        <div class="mt-6 flex flex-wrap justify-center gap-3">
+          <button type="button" data-goto-tab="civil"
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-vinho text-white text-sm font-semibold hover:opacity-95 transition">
+            Ver fotos do civil
+          </button>
+          <a href="gifts.html"
+            class="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-vinho/25 text-vinho text-sm font-semibold hover:bg-vinho/5 transition">
+            Ver lista de presentes
+          </a>
+        </div>
+      </section>
+
+      <!-- Envio só no dia do casamento e no dia seguinte -->
+      <section id="galleryUnlocked" class="hidden space-y-8">
+
+        <!-- Card de Upload -->
+        <div id="uploadCard" class="bg-white rounded-3xl shadow-sm border border-dourado/20 p-5 md:p-8 max-w-2xl mx-auto">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+            <div>
+              <label for="guestNameInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
+                Seu nome (opcional)
+              </label>
+              <input id="guestNameInput" type="text" maxlength="60" placeholder="Ex.: Tia Maria, João..."
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-dourado transition" />
+            </div>
+            <div>
+              <label for="photoCaptionInput" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">
+                Legenda curta (opcional)
+              </label>
+              <input id="photoCaptionInput" type="text" maxlength="140" placeholder="Ex.: Na pista de dança!"
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-dourado transition" />
+            </div>
+          </div>
+
+          <!-- Inputs ocultos -->
+          <input id="cameraInput" type="file" accept="image/*" capture="environment" class="hidden" />
+          <input id="galleryInput" type="file" accept="image/*" multiple class="hidden" />
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="btnTakePhoto" type="button"
+              class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-vinho text-white font-semibold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-sm">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z" />
+                <circle cx="12" cy="13" r="3" />
+              </svg>
+              <span>Tirar foto agora</span>
+            </button>
+            <button id="btnPickGallery" type="button"
+              class="flex items-center justify-center gap-2.5 px-5 py-3.5 rounded-2xl bg-dourado/15 text-vinho border border-dourado/40 font-semibold text-sm hover:bg-dourado/25 active:scale-[0.99] transition">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" />
+                <circle cx="9" cy="9" r="1.6" />
+                <path d="m21 15-4.5-4.5L7 21" />
+              </svg>
+              <span>Escolher da galeria</span>
+            </button>
+          </div>
+
+          <p class="mt-3 text-[0.75rem] text-slate-500 text-center">
+            As fotos são otimizadas automaticamente no seu celular antes do envio para carregar rapidinho.
+          </p>
+
+          <!-- Barra de progresso do upload -->
+          <div id="uploadProgressBox" class="hidden mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between text-xs font-semibold text-vinho mb-1.5">
+              <span id="uploadProgressText">Preparando fotos...</span>
+              <span id="uploadProgressPercent">0%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div id="uploadProgressBar" class="h-full bg-vinho transition-all duration-200" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Compartilhar / QR Code -->
+          <div class="mt-6 pt-5 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-4">
+            <div class="rounded-2xl border border-slate-200 bg-white p-2 shrink-0" style="width: 8rem; height: 8rem;">
+              <img id="galleryPageQr" src="" alt="QR Code para abrir a galeria e enviar fotos"
+                class="w-full h-full object-contain" loading="lazy" />
+            </div>
+            <div class="flex-1 text-center sm:text-left">
+              <h3 class="font-bold text-vinho text-sm md:text-base">Convide quem está do seu lado</h3>
+              <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                Aponte a câmera para o QR code ou compartilhe o link. Todo mundo pode enviar fotos do religioso direto do celular.
+              </p>
+              <button id="btnShareGallery" type="button"
+                class="mt-3 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                Compartilhar link
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Barra de contagem + atualizar -->
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="font-titulo text-2xl font-bold text-vinho">Mural de Fotos</h2>
+            <span id="photosCountBadge" class="px-2.5 py-0.5 rounded-full bg-vinho/10 text-vinho text-xs font-bold">0</span>
+          </div>
+          <button id="btnRefreshGallery" type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:text-vinho hover:bg-white border border-transparent hover:border-slate-200 transition">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-3.2-6.9" />
+              <path d="M21 3v6h-6" />
+            </svg>
+            <span>Atualizar</span>
+          </button>
+        </div>
+
+        <!-- Grid de fotos -->
+        <div id="galleryEmpty" class="hidden text-center py-12 bg-white/60 rounded-3xl border border-dashed border-slate-300">
+          <p class="mb-2 flex justify-center text-dourado">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg>
+          </p>
+          <p class="text-sm font-semibold text-slate-700">Ainda não há fotos por aqui.</p>
+          <p class="text-xs text-slate-500 mt-1">Seja o primeiro a registrar um momento especial!</p>
+        </div>
+
+        <div id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 md:gap-4"></div>
+
+      </section>
     </section>
 
   </main>
@@ -264,18 +597,24 @@
   <!-- Lightbox Modal -->
   <div id="photoLightbox" class="hidden fixed inset-0 z-50 bg-black/90 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true">
     <button id="lightboxClose" type="button" aria-label="Fechar"
-      class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white hover:bg-white/25 flex items-center justify-center text-xl font-bold transition">
-      ✕
+      class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white hover:bg-white/25 flex items-center justify-center transition">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18M6 6l12 12" />
+      </svg>
     </button>
     <div class="max-w-3xl w-full flex flex-col items-center">
-      <img id="lightboxImg" src="" alt="Foto do casamento" class="max-h-[75vh] w-auto max-w-full rounded-2xl shadow-2xl object-contain" />
+      <img id="lightboxImg" src="" alt="Foto do casamento" class="foto-moldura max-h-[75vh] w-auto max-w-full rounded-2xl object-contain" />
       <div class="mt-4 w-full max-w-xl text-center text-white">
         <p id="lightboxCaption" class="text-sm md:text-base font-medium"></p>
         <p id="lightboxMeta" class="text-xs text-white/70 mt-1"></p>
         <div id="lightboxAdminActions" class="hidden mt-4">
           <button id="lightboxDeleteBtn" type="button"
-            class="px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition">
-            🗑️ Excluir esta foto
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-red-600 hover:bg-red-700 text-white text-xs font-semibold transition">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+              <path d="M10 11v6M14 11v6" />
+            </svg>
+            <span>Excluir esta foto</span>
           </button>
         </div>
       </div>
@@ -283,7 +622,7 @@
   </div>
 
   <footer class="mt-4 border-t border-slate-100 bg-white/60">
-    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-2 text-[0.7rem] text-zinc-600">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex flex-col md:flex-row items-center justify-between gap-2 text-[0.75rem] text-zinc-600">
       <span>Com carinho, Jefferson &amp; Beatriz</span>
       <span>Que esse seja apenas o começo de muitas comemorações.</span>
     </div>

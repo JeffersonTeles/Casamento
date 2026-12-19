@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<title>Motion — Jefferson &amp; Beatriz</title>
+<!--
+  MOTION 1080x1920 · 30fps · 12s
+  Animação determinística: tudo deriva de window.seek(t), sem CSS keyframes,
+  para que cada frame renderizado seja exato.
+
+  Revisar no navegador:
+    motion.html            -> toca em loop
+    motion.html?t=8.9      -> congela em 8,9s
+
+  Renderizar:
+    python3 render.py                  -> out/motion-9x16.mp4
+    python3 render.py --preview 1.6 8  -> stills para revisão
+-->
+<style>
+  @font-face { font-family: 'Cormorant'; font-style: normal; font-weight: 300 700;
+    src: url('../fonts/cormorant-garamond-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Cormorant'; font-style: italic; font-weight: 300 700;
+    src: url('../fonts/cormorant-garamond-italic-latin.woff2') format('woff2'); }
+  @font-face { font-family: 'Mont'; font-style: normal; font-weight: 300 700;
+    src: url('../fonts/montserrat-latin.woff2') format('woff2'); }
+
+  :root {
+    --champ: #fafaf8;
+    --champ-2: #f3efe9;
+    --vinho: #1a1a2e;
+    --gold: #c9a96e;
+    --gold-soft: #dcc59b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--champ); }
+
+  #stage {
+    position: relative; width: 1080px; height: 1920px; overflow: hidden;
+    font-family: 'Cormorant', serif; color: var(--vinho);
+    -webkit-font-smoothing: antialiased;
+  }
+  .layer { position: absolute; inset: 0; }
+
+  /* ---------- fundos ---------- */
+  #bgChamp {
+    background: radial-gradient(120% 80% at 50% 0%, #ffffff 0%, var(--champ) 45%, var(--champ-2) 100%);
+  }
+  #bgPhoto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #photoVeil {
+    background: linear-gradient(180deg, rgba(26,26,46,.16) 0%, rgba(26,26,46,0) 34%, rgba(26,26,46,.5) 100%);
+  }
+
+  /* ---------- cortina escura ---------- */
+  #curtain { position: absolute; inset: 0; will-change: transform; }
+  #bgDark {
+    position: absolute; inset: 0;
+    background: radial-gradient(90% 70% at 50% 38%, #24243d 0%, var(--vinho) 55%, #141423 100%);
+  }
+  #frameDark {
+    position: absolute; inset: 66px;
+    border: 1.5px solid rgba(201,169,110,.45);
+  }
+
+  /* ---------- moldura fina dourada ---------- */
+  #frame { position: absolute; inset: 66px; border: 1.5px solid var(--gold); }
+
+  /* ---------- utilitários de layout ---------- */
+  .center {
+    position: absolute; left: 0; right: 0;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .eyebrow {
+    font-family: 'Mont', sans-serif; font-weight: 500;
+    font-size: 29px; letter-spacing: .42em; text-transform: uppercase;
+    color: var(--vinho); text-align: center; padding-left: .42em;
+  }
+  .eyebrow.gold { color: var(--gold); }
+  .rule { width: 190px; height: 1px; margin: 0 auto;
+    background: linear-gradient(90deg, rgba(201,169,110,0), var(--gold), rgba(201,169,110,0)); }
+
+  /* ---------- cena 1 ---------- */
+  #monograma { width: 214px; }
+  #flourish  { width: 300px; }
+
+  /* ---------- cena 2 ---------- */
+  #artCard {
+    position: absolute; top: 372px; left: 50%; width: 812px; margin-left: -406px;
+    border-radius: 30px; overflow: hidden;
+    border: 1.5px solid rgba(201,169,110,.55);
+    box-shadow: 0 40px 90px -30px rgba(26,26,46,.28), 0 2px 10px rgba(26,26,46,.06);
+    background: #fff;
+  }
+  #artCard img { width: 100%; display: block; }
+  .names { font-size: 104px; font-weight: 400; letter-spacing: .015em; text-align: center; line-height: 1; }
+  .names .amp { color: var(--gold); font-style: italic; }
+  .frase {
+    font-style: italic; font-size: 46px; line-height: 1.42; text-align: center;
+    color: #3a3a4e; max-width: 800px;
+  }
+
+  /* ---------- cena 3 ---------- */
+  #photoCaption {
+    font-family: 'Mont', sans-serif; font-size: 27px; letter-spacing: .34em;
+    text-transform: uppercase; color: #fff; text-align: center; padding-left: .34em;
+    text-shadow: 0 2px 18px rgba(0,0,0,.45);
+  }
+  .bigDate {
+    font-size: 172px; line-height: 1; letter-spacing: .03em;
+    color: var(--gold-soft); text-align: center; font-weight: 400;
+  }
+  .bigDate .dot { color: rgba(201,169,110,.5); font-size: .62em; vertical-align: .16em; padding: 0 .06em; }
+  .timeLine {
+    font-family: 'Mont', sans-serif; font-size: 31px; letter-spacing: .3em;
+    text-transform: uppercase; color: rgba(255,255,255,.85);
+    text-align: center; padding-left: .3em;
+  }
+  .venue { font-size: 60px; line-height: 1.24; text-align: center; color: #fff; max-width: 840px; }
+  .venueSub {
+    font-family: 'Mont', sans-serif; font-size: 27px; line-height: 1.7;
+    letter-spacing: .16em; text-transform: uppercase;
+    color: rgba(255,255,255,.75); text-align: center; max-width: 800px;
+  }
+
+  /* ---------- cena 4 ---------- */
+  .ctaTitle { font-size: 92px; line-height: 1.12; text-align: center; letter-spacing: .01em; }
+  #qrCard {
+    width: 428px; height: 428px; margin: 0 auto; background: #fff; border-radius: 26px;
+    border: 1.5px solid rgba(201,169,110,.5);
+    box-shadow: 0 30px 70px -34px rgba(26,26,46,.35);
+    display: flex; align-items: center; justify-content: center;
+  }
+  #qrCard img { width: 336px; height: 336px; display: block; }
+  .url { font-family: 'Mont', sans-serif; font-size: 36px; letter-spacing: .055em; text-align: center; color: var(--vinho); }
+  .ctaSub {
+    font-family: 'Mont', sans-serif; font-size: 30px; line-height: 1.6;
+    letter-spacing: .02em; text-align: center; color: #55556a; max-width: 780px;
+  }
+  .assinatura { font-style: italic; font-size: 44px; text-align: center; color: #4a4a60; }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- fundo claro (base de tudo) -->
+  <div class="layer" id="bgChamp"></div>
+
+  <!-- foto (cena 3a) -->
+  <div class="layer" id="bgPhoto" style="opacity:0">
+    <img src="assets/photo-hands.jpg" alt="" />
+    <div class="layer" id="photoVeil"></div>
+  </div>
+
+  <!-- legenda sobre a foto -->
+  <div class="layer" id="scene3" style="opacity:1">
+    <div class="center" style="top:1560px">
+      <div id="photoCaption">Um pedacinho do nosso civil</div>
+    </div>
+  </div>
+
+  <!-- ======== CORTINA ESCURA (cena 3b) ======== -->
+  <div id="curtain" style="transform:translateY(1920px)">
+    <div id="bgDark"></div>
+    <div id="frameDark"></div>
+
+    <div class="center" style="top:600px">
+      <div class="bigDate" id="dateBig">06<span class="dot">·</span>02<span class="dot">·</span>2027</div>
+    </div>
+    <div class="center" style="top:850px">
+      <div class="timeLine" id="timeLine">às 08 horas</div>
+    </div>
+    <div class="center" style="top:960px">
+      <div class="rule" id="rule3"></div>
+    </div>
+    <div class="center" style="top:1045px">
+      <div class="venue" id="venue3">Capela São Maximiliano<br />Maria Kolbe</div>
+    </div>
+    <div class="center" style="top:1252px">
+      <div class="venueSub" id="venueSub3">R. Frei Maximiliano Kolbe, 970<br />Cascavel · Paraná</div>
+    </div>
+    <div class="center" style="top:1452px">
+      <img id="flourish3" src="assets/flourish-gold.png" style="width:250px" alt="" />
+    </div>
+  </div>
+
+  <!-- ======== CENA 1 — ABERTURA ======== -->
+  <div id="scene1" class="layer">
+    <div id="frame"></div>
+    <div class="center" style="top:782px">
+      <img id="monograma" src="assets/monograma.png" alt="B&amp;J" />
+    </div>
+    <div class="center" style="top:888px">
+      <img id="flourish" src="assets/flourish.png" alt="" />
+    </div>
+    <div class="center" style="top:1024px">
+      <div class="eyebrow" id="eyebrow1">Jefferson &amp; Beatriz</div>
+    </div>
+    <div class="center" style="top:1122px">
+      <div class="eyebrow gold" id="date1" style="font-size:26px;letter-spacing:.5em">06 · 02 · 2027</div>
+    </div>
+  </div>
+
+  <!-- ======== CENA 2 — CONVITE ======== -->
+  <div id="scene2" class="layer" style="opacity:0">
+    <div id="artCard">
+      <img src="assets/arte-convite.png" alt="" />
+    </div>
+    <div class="center" style="top:1212px">
+      <div class="names" id="names2">Jefferson <span class="amp">&amp;</span> Beatriz</div>
+    </div>
+    <div class="center" style="top:1372px">
+      <div class="frase" id="frase2">Celebramos o amor<br />em sua forma mais pura.</div>
+    </div>
+  </div>
+
+  <!-- ======== CENA 4 — CTA ======== -->
+  <div id="scene4" class="layer" style="opacity:0">
+    <div id="frameLight" style="position:absolute;inset:66px;border:1.5px solid var(--gold);opacity:.55"></div>
+    <div class="center" style="top:296px">
+      <div class="eyebrow gold" id="eyebrow4" style="font-size:25px;letter-spacing:.44em">Nosso site</div>
+    </div>
+    <div class="center" style="top:362px">
+      <div class="ctaTitle" id="ctaTitle">Acesse e veja<br />todos os detalhes</div>
+    </div>
+    <div class="center" style="top:626px">
+      <div id="qrCard"><img src="assets/qr/site.png" alt="QR code do site" /></div>
+    </div>
+    <div class="center" style="top:1124px">
+      <div class="url" id="url4">casamento-ten-rho.vercel.app</div>
+    </div>
+    <div class="center" style="top:1206px">
+      <div class="ctaSub" id="ctaSub">Programação, local, galeria e lista de presentes.</div>
+    </div>
+    <div class="center" style="top:1348px">
+      <img id="flourish4" src="assets/flourish-gold.png" style="width:230px" alt="" />
+    </div>
+    <div class="center" style="top:1430px">
+      <div class="assinatura" id="assinatura">Com carinho, Jefferson &amp; Beatriz</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* =========================================================
+   MOTION ENGINE — todo o estado deriva de t (segundos)
+   ========================================================= */
+const DURATION = 12.0;
+
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const easeOutCubic = x => 1 - Math.pow(1 - x, 3);
+const easeInOutCubic = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+const easeOutQuint = x => 1 - Math.pow(1 - x, 5);
+const smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+
+const prog = (t, a, b, ease = smooth) => ease(clamp((t - a) / (b - a)));
+// sobe em [a,b] e desce em [c,d]
+const win = (t, a, b, c, d) => Math.min(prog(t, a, b), 1 - prog(t, c, d));
+
+const $ = id => document.getElementById(id);
+const els = {
+  bgPhoto: $('bgPhoto'), photoImg: document.querySelector('#bgPhoto img'),
+  curtain: $('curtain'), frame: $('frame'),
+  scene1: $('scene1'), scene2: $('scene2'), scene3: $('scene3'), scene4: $('scene4'),
+  mono: $('monograma'), flourish: $('flourish'),
+  eyebrow1: $('eyebrow1'), date1: $('date1'),
+  artCard: $('artCard'), names2: $('names2'), frase2: $('frase2'),
+  photoCaption: $('photoCaption'),
+  dateBig: $('dateBig'), timeLine: $('timeLine'), rule3: $('rule3'),
+  venue3: $('venue3'), venueSub3: $('venueSub3'), flourish3: $('flourish3'),
+  eyebrow4: $('eyebrow4'), ctaTitle: $('ctaTitle'), qrCard: $('qrCard'),
+  url4: $('url4'), ctaSub: $('ctaSub'), flourish4: $('flourish4'), assinatura: $('assinatura'),
+};
+
+function seek(t) {
+  t = clamp(t, 0, DURATION);
+
+  const R = (el, { o, x, y, s } = {}) => {
+    if (!el) return;
+    if (o !== undefined) el.style.opacity = o;
+    const tr = [];
+    if (x !== undefined || y !== undefined) tr.push(`translate(${x || 0}px, ${y || 0}px)`);
+    if (s !== undefined) tr.push(`scale(${s})`);
+    if (tr.length) el.style.transform = tr.join(' ');
+  };
+
+  /* ---------- cena 1: 0.00 – 2.45 ---------- */
+  els.scene1.style.opacity = 1 - prog(t, 2.05, 2.45, easeOutCubic);
+  els.scene1.style.transform = `scale(${(1 + 0.03 * prog(t, 0, 2.45, easeOutCubic)).toFixed(4)})`;
+
+  const frameDraw = prog(t, 0.05, 0.85, easeOutCubic);
+  els.frame.style.opacity = (frameDraw * 0.55).toFixed(3);
+  els.frame.style.transform = `scale(${(0.972 + 0.028 * frameDraw).toFixed(4)})`;
+
+  R(els.mono, {
+    o: prog(t, 0.40, 1.05, easeOutCubic).toFixed(3),
+    s: 0.90 + 0.10 * prog(t, 0.40, 1.20, easeOutQuint),
+    y: 20 * (1 - prog(t, 0.40, 1.18, easeOutCubic)),
+  });
+  R(els.flourish, {
+    o: prog(t, 0.78, 1.30, easeOutCubic).toFixed(3),
+    y: 14 * (1 - prog(t, 0.78, 1.45, easeOutCubic)),
+    s: 0.97 + 0.03 * prog(t, 0.78, 1.45, easeOutCubic),
+  });
+  R(els.eyebrow1, {
+    o: prog(t, 1.05, 1.60, easeOutCubic).toFixed(3),
+    y: 16 * (1 - prog(t, 1.05, 1.72, easeOutCubic)),
+  });
+  R(els.date1, {
+    o: prog(t, 1.35, 1.85, easeOutCubic).toFixed(3),
+    y: 14 * (1 - prog(t, 1.35, 2.00, easeOutCubic)),
+  });
+
+  /* ---------- cena 2: 2.50 – 5.45 ---------- */
+  els.scene2.style.opacity = win(t, 2.50, 3.10, 5.05, 5.45);
+  const cardIn = prog(t, 2.52, 3.55, easeOutQuint);
+  R(els.artCard, {
+    y: 120 * (1 - cardIn),
+    s: (1.055 - 0.055 * cardIn) * (1 + 0.010 * prog(t, 3.55, 5.20, smooth)),
+  });
+  R(els.names2, {
+    o: prog(t, 3.15, 3.68, easeOutCubic).toFixed(3),
+    y: 26 * (1 - prog(t, 3.15, 3.80, easeOutCubic)),
+  });
+  R(els.frase2, {
+    o: prog(t, 3.50, 4.05, easeOutCubic).toFixed(3),
+    y: 20 * (1 - prog(t, 3.50, 4.15, easeOutCubic)),
+  });
+
+  /* ---------- cena 3a: foto 5.45 – 7.10 ---------- */
+  // a foto sai de cena quando a cortina escura a cobre por completo (7,56s)
+  const photoOp = prog(t, 5.45, 6.05, easeOutCubic) * (t < 7.56 ? 1 : 0);
+  R(els.bgPhoto, { o: photoOp });
+  const kb = prog(t, 5.45, 7.20, easeOutCubic);
+  R(els.photoImg, { s: 1.055 - 0.035 * kb, x: (kb - .5) * -22, y: (kb - .5) * -16 });
+  R(els.photoCaption, {
+    o: prog(t, 5.95, 6.45, easeOutCubic) * (1 - prog(t, 6.88, 7.18, easeOutCubic)),
+    y: 18 * (1 - prog(t, 5.95, 6.70, easeOutCubic)),
+  });
+
+  /* ---------- cortina escura: entra 7.10–7.65, sai 9.10–9.65 ---------- */
+  const up = prog(t, 7.05, 7.55, easeInOutCubic);
+  const down = prog(t, 9.05, 9.45, easeInOutCubic);
+  const curtainY = 1920 * (1 - up) - 1920 * down;
+  els.curtain.style.transform = `translateY(${curtainY.toFixed(1)}px)`;
+
+  R(els.dateBig, {
+    o: prog(t, 7.55, 7.98, easeOutCubic).toFixed(3),
+    y: 30 * (1 - prog(t, 7.55, 8.18, easeOutCubic)),
+    s: 0.975 + 0.025 * prog(t, 7.55, 8.28, easeOutCubic),
+  });
+  R(els.timeLine, {
+    o: prog(t, 7.80, 8.20, easeOutCubic).toFixed(3),
+    y: 18 * (1 - prog(t, 7.80, 8.36, easeOutCubic)),
+  });
+  const ruleIn = prog(t, 7.92, 8.35, easeInOutCubic);
+  els.rule3.style.transform = `scaleX(${ruleIn.toFixed(3)})`;
+  els.rule3.style.opacity = ruleIn;
+  R(els.venue3, {
+    o: prog(t, 8.03, 8.48, easeOutCubic).toFixed(3),
+    y: 20 * (1 - prog(t, 8.03, 8.64, easeOutCubic)),
+  });
+  R(els.venueSub3, {
+    o: prog(t, 8.22, 8.62, easeOutCubic).toFixed(3),
+    y: 16 * (1 - prog(t, 8.22, 8.78, easeOutCubic)),
+  });
+  R(els.flourish3, {
+    o: prog(t, 8.38, 8.75, easeOutCubic).toFixed(3),
+    s: 0.96 + 0.04 * prog(t, 8.38, 8.85, easeOutCubic),
+  });
+
+  /* ---------- cena 4: CTA 9.20 – 12.00 ---------- */
+  els.scene4.style.opacity = prog(t, 9.45, 9.72, easeOutCubic);
+  R(els.eyebrow4, {
+    o: prog(t, 9.50, 9.90, easeOutCubic).toFixed(3),
+    y: 14 * (1 - prog(t, 9.50, 10.02, easeOutCubic)),
+  });
+  R(els.ctaTitle, {
+    o: prog(t, 9.58, 10.02, easeOutCubic).toFixed(3),
+    y: 26 * (1 - prog(t, 9.58, 10.14, easeOutCubic)),
+  });
+  R(els.qrCard, {
+    o: prog(t, 9.72, 10.20, easeOutCubic).toFixed(3),
+    s: 0.93 + 0.07 * prog(t, 9.72, 10.40, easeOutQuint),
+    y: 22 * (1 - prog(t, 9.72, 10.40, easeOutCubic)),
+  });
+  R(els.url4, {
+    o: prog(t, 10.10, 10.50, easeOutCubic).toFixed(3),
+    y: 16 * (1 - prog(t, 10.10, 10.62, easeOutCubic)),
+  });
+  R(els.ctaSub, {
+    o: prog(t, 10.22, 10.60, easeOutCubic).toFixed(3),
+    y: 14 * (1 - prog(t, 10.22, 10.72, easeOutCubic)),
+  });
+  R(els.flourish4, {
+    o: prog(t, 10.38, 10.75, easeOutCubic).toFixed(3),
+    s: 0.95 + 0.05 * prog(t, 10.38, 10.95, easeOutCubic),
+  });
+  R(els.assinatura, {
+    o: prog(t, 10.50, 10.88, easeOutCubic).toFixed(3),
+    y: 14 * (1 - prog(t, 10.50, 11.00, easeOutCubic)),
+  });
+}
+
+window.seek = seek;
+window.DURATION = DURATION;
+
+const params = new URLSearchParams(location.search);
+if (params.has('t')) {
+  document.fonts.ready.then(() => seek(parseFloat(params.get('t'))));
+} else if (!params.has('render')) {
+  let t0 = null;
+  const loop = now => {
+    if (t0 === null) t0 = now;
+    seek(((now - t0) / 1000) % DURATION);
+    requestAnimationFrame(loop);
+  };
+  document.fonts.ready.then(() => requestAnimationFrame(loop));
+}
+
+document.fonts.ready.then(() => {
+  const imgs = [...document.images];
+  Promise.all(imgs.map(i => i.complete ? Promise.resolve() : new Promise(r => { i.onload = i.onerror = r; })))
+    .then(() => { window.__ready = true; });
+});
+</script>
+</body>
+</html>
