@@ -2259,7 +2259,6 @@ function getGuestPersonCount(g) {
                   <p class="text-[0.75rem] font-bold uppercase tracking-widest text-slate-400">${sanitizeHTML(item.link_domain || '')}</p>
                   ${item.link_title ? `<p class="text-xs font-semibold text-slate-700 line-clamp-2 mt-0.5">${sanitizeHTML(item.link_title)}</p>` : ''}
                   ${item.link_description ? `<p class="text-[0.75rem] text-slate-400 line-clamp-1 mt-0.5">${sanitizeHTML(item.link_description)}</p>` : ''}
-                  ${item.buy_link ? `<a href="${sanitizeAttr(item.buy_link)}" target="_blank" rel="noopener noreferrer" class="text-[0.75rem] text-blue-500 hover:underline font-bold mt-1 inline-block">Abrir link →</a>` : ''}
                 </div>
               ` : item.buy_link ? `
                 <a href="${sanitizeAttr(item.buy_link)}" target="_blank" rel="noopener noreferrer" class="text-xs text-blue-500 hover:underline font-bold mb-3 flex items-center gap-1 min-w-0">
