@@ -4,7 +4,7 @@ Site institucional, confirmação de presença (RSVP), lista de presentes com pa
 
 Deploy em produção na [Vercel](https://casamento-ten-rho.vercel.app/).
 
-![Preview do Casamento](.github/preview.png)
+![Preview do Casamento](.github/preview.gif)
 
 ---
 
