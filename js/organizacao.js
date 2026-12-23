@@ -269,6 +269,9 @@ function getGuestPersonCount(g) {
         } else if (action === 'guest-whatsapp') {
           const g = _guestStore.get(id) || Array.from(_guestStore.values()).find(x => String(x.id) === String(id));
           if (g) shareInviteWhatsApp(g);
+        } else if (action === 'guest-copy-msg') {
+          const g = _guestStore.get(id) || Array.from(_guestStore.values()).find(x => String(x.id) === String(id));
+          if (g) copyGuestWhatsMessage(g);
         } else if (action === 'guest-thank') {
           const g = _guestStore.get(id) || Array.from(_guestStore.values()).find(x => String(x.id) === String(id));
           if (g) shareThankYou(g.name);
@@ -1186,6 +1189,67 @@ function getGuestPersonCount(g) {
     }
     // ============================================================
 
+
+    // ===== Mensagens WhatsApp por status (cobrança RSVP / confirmados) =====
+    function guestDisplayName(g) {
+      let displayName = (g.name || '').split(' ')[0];
+      if (g.partner_name && g.partner_name.trim() !== '') {
+        displayName += ' & ' + g.partner_name.trim().split(' ')[0];
+      } else if (g.plus_ones > 0) {
+        displayName += ' & Família';
+      }
+      return displayName;
+    }
+
+    function normalizeWhatsPhone(phone) {
+      const digits = String(phone || '').replace(/\D/g, '');
+      if (!digits) return '';
+      if (digits.length === 10 || digits.length === 11) return '55' + digits;
+      return digits;
+    }
+
+    function rsvpDeadlineText() {
+      return (window.WEDDING_CONFIG && window.WEDDING_CONFIG.rsvpDeadline) || '15 de Janeiro de 2027';
+    }
+
+    // Quem ainda NÃO confirmou: cobrança firme com link individual + presentes + prazo
+    function buildRsvpChargeMessage(g) {
+      const link = `${window.location.origin}/convite.html?token=${g.invite_token}`;
+      const gifts = `${window.location.origin}/gifts.html`;
+      return `Olá, *${guestDisplayName(g)}*! 💍\n\nAqui é o Jefferson. Falta pouco para o nosso casamento, dia *06/02/2027* na *Capela São Maximiliano Maria Kolbe*, e estamos fechando a lista de convidados.\n\nPreciso da sua confirmação de presença até *${rsvpDeadlineText()}* para garantir seu lugar na recepção — sem confirmação, infelizmente não conseguimos reservar.\n\nConfirme aqui, é rapidinho:\n👉 ${link}\n\nE para quem perguntou dos presentes, nossa lista está aqui:\n🎁 ${gifts}\n\nContamos com você! ❤️\nJefferson & Bia`;
+    }
+
+    // Quem JÁ confirmou: leve, sem cobrança — presentes, fotos, locais e upload no dia
+    function buildConfirmedMessage(g) {
+      const gifts = `${window.location.origin}/gifts.html`;
+      const gallery = `${window.location.origin}/galeria.html`;
+      return `Olá, *${guestDisplayName(g)}*! ❤️\n\nPassando só para agradecer a confirmação — vai ser muito bom celebrar com você no dia *06/02/2027*!\n\n📍 *Cerimônia:* Capela São Maximiliano Maria Kolbe\n🥂 *Recepção:* logo depois, no Recanto Família Souza\n\nAlgumas pessoas pediram de novo a nossa lista de presentes, então deixo aqui, sem compromisso:\n🎁 ${gifts}\n\nNo nosso site também tem a parte de fotos do casal — e no dia do casamento a galeria vai estar liberada para todo mundo anexar as fotos que tirar por lá:\n📸 ${gallery}\n\nAté lá! Com carinho,\nJefferson & Bia`;
+    }
+
+    function buildGuestWhatsMessage(g) {
+      if (g.rsvp_status === 'confirmado') return buildConfirmedMessage(g);
+      if (g.rsvp_status === 'aguardando') return buildRsvpChargeMessage(g);
+      const link = `${window.location.origin}/convite.html?token=${g.invite_token}`;
+      return `*CONVITE DE CASAMENTO*\n\nOlá, *${guestDisplayName(g)}*!\n\nA confirmação de presença (RSVP) e todas as informações importantes sobre o nosso grande dia estão no nosso site oficial:\n👉 ${link}`;
+    }
+
+    function openWhatsAppMessage(g, msg) {
+      const phone = normalizeWhatsPhone(g.phone);
+      const base = phone ? `https://wa.me/${phone}` : 'https://wa.me/';
+      window.open(`${base}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    async function copyGuestWhatsMessage(g) {
+      const msg = buildGuestWhatsMessage(g);
+      try {
+        await navigator.clipboard.writeText(msg);
+        showToast('Mensagem copiada! 📋', 'success');
+      } catch (e) {
+        showToast('Não consegui copiar automaticamente.', 'error');
+      }
+    }
+    // ===== fim mensagens WhatsApp =====
+
     function shareThankYou(name) {
       const msg = `❤️ *AGRADECIMENTO* ❤️\n\nOlá, *${name}*!\n\nPassando para dizer que ficamos muito felizes com a sua confirmação. Mal podemos esperar para celebrar esse momento com você!\n\nCom carinho,\nJefferson & Bia`;
       window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
@@ -1250,7 +1314,7 @@ function getGuestPersonCount(g) {
 
         const thankBtn = g.rsvp_status === 'confirmado' ? `<button data-action="guest-thank" data-id="${sanitizeAttr(g.id)}" class="bg-rose-50 text-rose-600 text-[0.75rem] px-3 py-1 rounded-full flex items-center gap-1">❤️ Agradecer</button>` : '';
 
-        return `<div class="item-card ${g.rsvp_status === 'confirmado' ? 'confirmed' : ''} ${borderClass}"><div class="flex-1"><p class="font-bold flex items-center gap-2">${sanitizeHTML(g.name)} ${g.is_vip ? '⭐' : ''}</p><p class="text-xs font-medium text-slate-700 uppercase">${sanitizeHTML(g.invited_by)} • ${sanitizeHTML(g.rsvp_status)}${g.partner_name ? ' • 💑 ' + sanitizeHTML(g.partner_name) : ''}${g.rsvp_lunch ? ' • 🍽️ Almoço: ' + (g.rsvp_lunch === 'sim' ? 'Sim' : 'Não') : (g.rsvp_status === 'confirmado' ? ' • ⏳ Almoço?' : '')}${g.plus_ones > 0 ? ' • 👥 +' + g.plus_ones : ''}</p></div><div class="flex flex-wrap gap-1">${thankBtn}<button data-action="guest-preview" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-xs font-medium px-3 py-1 rounded-full">👁 Ver</button><button data-action="guest-copy" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-[0.75rem] px-3 py-1 rounded-full">Copiar</button><button data-action="guest-whatsapp" data-id="${sanitizeAttr(g.id)}" class="bg-emerald-500 text-white text-[0.75rem] px-3 py-1 rounded-full">Whats</button><button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="bg-amber-100 text-[0.75rem] px-3 py-1 rounded-full">✏️ Editar</button><button data-action="guest-delete" data-id="${sanitizeAttr(g.id)}" class="text-red-500 text-[0.75rem] px-3 py-1 rounded-full">🗑️</button></div></div>`;
+        return `<div class="item-card ${g.rsvp_status === 'confirmado' ? 'confirmed' : ''} ${borderClass}"><div class="flex-1"><p class="font-bold flex items-center gap-2">${sanitizeHTML(g.name)} ${g.is_vip ? '⭐' : ''}</p><p class="text-xs font-medium text-slate-700 uppercase">${sanitizeHTML(g.invited_by)} • ${sanitizeHTML(g.rsvp_status)}${g.partner_name ? ' • 💑 ' + sanitizeHTML(g.partner_name) : ''}${g.rsvp_lunch ? ' • 🍽️ Almoço: ' + (g.rsvp_lunch === 'sim' ? 'Sim' : 'Não') : (g.rsvp_status === 'confirmado' ? ' • ⏳ Almoço?' : '')}${g.plus_ones > 0 ? ' • 👥 +' + g.plus_ones : ''}</p></div><div class="flex flex-wrap gap-1">${thankBtn}<button data-action="guest-preview" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-xs font-medium px-3 py-1 rounded-full">👁 Ver</button><button data-action="guest-copy" data-id="${sanitizeAttr(g.id)}" class="bg-slate-100 text-slate-700 text-[0.75rem] px-3 py-1 rounded-full">Copiar</button><button data-action="guest-whatsapp" data-id="${sanitizeAttr(g.id)}" class="bg-emerald-500 text-white text-[0.75rem] px-3 py-1 rounded-full">${g.rsvp_status === 'aguardando' ? '📣 Cobrar' : (g.rsvp_status === 'confirmado' ? '💌 Mensagem' : 'Whats')}</button><button data-action="guest-copy-msg" data-id="${sanitizeAttr(g.id)}" class="bg-emerald-50 text-emerald-700 text-[0.75rem] px-3 py-1 rounded-full">Copiar msg</button><button data-action="guest-edit" data-id="${sanitizeAttr(g.id)}" class="bg-amber-100 text-[0.75rem] px-3 py-1 rounded-full">✏️ Editar</button><button data-action="guest-delete" data-id="${sanitizeAttr(g.id)}" class="text-red-500 text-[0.75rem] px-3 py-1 rounded-full">🗑️</button></div></div>`;
       }).join('');
       updateOverviewStats();
       if (window.lucide) lucide.createIcons();
@@ -1395,22 +1459,26 @@ function getGuestPersonCount(g) {
       }
     }
 
-    function generateBroadcastList() {
-      const pending = allGuests.filter(g => g.rsvp_status === 'aguardando');
-      if (pending.length === 0) { showToast('Ninguém pendente! 🎉', 'success'); return; }
-      
-      let text = `📢 *LISTA DE COBRANÇA - RSVP* 📢\n\nOlá! Aqui está a lista de convidados que ainda não confirmaram:\n\n`;
-      pending.forEach((g, i) => {
-        text += `${i+1}. *${g.name}*\n🔗 ${window.location.origin}/convite.html?token=${g.invite_token}\n\n`;
+    function generateBroadcastList(status = 'aguardando') {
+      const list = allGuests.filter(g => g.rsvp_status === status);
+      if (list.length === 0) { showToast(status === 'aguardando' ? 'Ninguém pendente! 🎉' : 'Nenhum confirmado ainda.', 'success'); return; }
+
+      const title = status === 'aguardando'
+        ? '📢 *COBRANÇA RSVP — mensagens prontas* 📢'
+        : '💌 *CONFIRMADOS — mensagens prontas* 💌';
+      let text = `${title}\nPrazo de confirmação: ${rsvpDeadlineText()}\nTotal: ${list.length}\n\n`;
+      list.forEach((g, i) => {
+        const phone = normalizeWhatsPhone(g.phone);
+        text += `——— ${i + 1}. ${g.name}${phone ? ' (' + phone + ')' : ' (sem telefone)'}\n${buildGuestWhatsMessage(g)}\n\n`;
       });
-      
+
       const blob = new Blob([text], { type: 'text/plain' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `Cobranca_RSVP_${new Date().toLocaleDateString('pt-BR')}.txt`;
+      a.download = `Mensagens_${status}_${new Date().toLocaleDateString('pt-BR').replace(/\//g, '-')}.txt`;
       a.click();
-      showToast('Lista gerada com sucesso!', 'success');
+      showToast('Mensagens geradas com sucesso!', 'success');
     }
 
     async function exportToExcel() {
@@ -1464,17 +1532,8 @@ function getGuestPersonCount(g) {
       doc.save("lista_convidados.pdf");
     }
 
-    async function shareInviteWhatsApp(g) {
-      let displayName = g.name.split(' ')[0];
-      if (g.partner_name && g.partner_name.trim() !== '') {
-        displayName += ' & ' + g.partner_name.trim().split(' ')[0];
-      } else if (g.plus_ones > 0) {
-        displayName += ' & Família';
-      }
-
-      const link = `${window.location.origin}/convite.html?token=${g.invite_token}`;
-      const msg = `*CONVITE DE CASAMENTO*\r\n\r\nOlá, *${displayName}*!\r\n\r\nA confirmação de presença (RSVP) e todas as informações importantes sobre o nosso grande dia (local, horário, lista de presentes, etc.) estão disponíveis no nosso site oficial.\r\n\r\nAcesse o link abaixo para abrir o seu convite individual e confirmar sua presença:\r\n👉 ${link}`;
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    function shareInviteWhatsApp(g) {
+      openWhatsAppMessage(g, buildGuestWhatsMessage(g));
     }
 
     function updateOverviewStats() {

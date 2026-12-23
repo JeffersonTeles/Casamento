@@ -45,7 +45,7 @@ const config = {
     query: 'Capela+S%C3%A3o+Maximiliano+Maria+Kolbe+Cascavel+PR',
   },
   weddingDate: '2027-02-06T08:00:00',
-  rsvpDeadline: '20 de Dezembro de 2026',
+  rsvpDeadline: '15 de Janeiro de 2027',
   budgetDefault: 50000,
 };
 
