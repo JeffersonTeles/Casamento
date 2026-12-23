@@ -1216,7 +1216,7 @@ function getGuestPersonCount(g) {
     function buildRsvpChargeMessage(g) {
       const link = `${window.location.origin}/convite.html?token=${g.invite_token}`;
       const gifts = `${window.location.origin}/gifts.html`;
-      return `Olá, *${guestDisplayName(g)}*! 💍\n\nAqui é o Jefferson. Falta pouco para o nosso casamento, dia *06/02/2027* na *Capela São Maximiliano Maria Kolbe*, e estamos fechando a lista de convidados.\n\nPreciso da sua confirmação de presença até *${rsvpDeadlineText()}* para garantir seu lugar na recepção — sem confirmação, infelizmente não conseguimos reservar.\n\nConfirme aqui, é rapidinho:\n👉 ${link}\n\nE para quem perguntou dos presentes, nossa lista está aqui:\n🎁 ${gifts}\n\nContamos com você! ❤️\nJefferson & Bia`;
+      return `Olá, *${guestDisplayName(g)}*! 💍\n\nAqui é o Jefferson. Falta pouco para o nosso casamento, dia *06/02/2027* na *Capela São Maximiliano Maria Kolbe*, e estamos fechando a lista de convidados.\n\nPreciso da sua confirmação de presença até *${rsvpDeadlineText()}*.\n\nConfirme aqui, é rapidinho:\n👉 ${link}\n\nE para quem perguntou dos presentes, nossa lista está aqui:\n🎁 ${gifts}`;
     }
 
     // Quem JÁ confirmou: leve, sem cobrança — presentes, fotos, locais e upload no dia
