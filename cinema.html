@@ -146,6 +146,7 @@
       will-change: opacity;
     }
     .solo-figurine {
+      transform-origin: 50% 88%;
       height: min(62svh, 480px);
       width: auto;
       max-width: 42vw;
@@ -155,7 +156,7 @@
       filter: contrast(1.08) saturate(1.15) drop-shadow(0 16px 24px rgba(26, 26, 46, 0.18));
       will-change: transform;
       transform-style: preserve-3d;
-      transition: filter 0.3s ease, transform 0.3s ease;
+      transition: filter 0.3s ease;
     }
     .solo-figurine:hover {
       filter: contrast(1.1) saturate(1.2) drop-shadow(0 20px 30px rgba(26, 26, 46, 0.22));
@@ -191,6 +192,42 @@
     }
     .ring-fallback.is-dimmed svg {
       opacity: 0.12;
+    }
+
+    /* Scroll scene: caption + hearts when the rings land on the fingers */
+    #scene-caption {
+      position: fixed;
+      left: 50%;
+      bottom: max(6.8rem, calc(env(safe-area-inset-bottom) + 5.4rem));
+      transform: translateX(-50%);
+      z-index: 6;
+      width: min(88vw, 34rem);
+      text-align: center;
+      pointer-events: none;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-style: italic;
+      font-size: clamp(1.25rem, 5.4vw, 1.8rem);
+      font-weight: 600;
+      color: var(--vinho);
+      text-shadow: 0 2px 18px rgba(250, 250, 248, 0.95);
+      opacity: 0;
+      will-change: opacity, transform;
+    }
+    #scene-hearts {
+      position: fixed;
+      left: 50%;
+      top: 24.5svh;
+      transform: translate(-50%, 0);
+      z-index: 6;
+      display: flex;
+      gap: 0.55rem;
+      align-items: flex-end;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity, transform;
+    }
+    #scene-hearts svg {
+      filter: drop-shadow(0 6px 14px rgba(201, 169, 110, 0.45));
     }
 
     /* ============================================================
@@ -265,7 +302,7 @@
     }
     /* Spacer that drives the real 3D ring portal choreography */
     #cena-portal-spacer {
-      height: 145svh;
+      height: 320svh;
       position: relative;
       z-index: 5;
       pointer-events: none;
@@ -1716,6 +1753,9 @@
       .scroll-cue-line, .loader-bar::after { animation: none; }
       .cine-reveal { opacity: 1; transform: none; transition: none; }
       .gift-card-3d { transform: none !important; }
+      #cena-portal-spacer { height: 110svh; }
+      #ring-portal, .portal-cue { display: none; }
+      .solo-figurine { transition: none; }
     }
   </style>
 </head>
@@ -1759,6 +1799,14 @@
     <img src="./img/boneco-jefferson.webp" id="jeff-3d-img" class="solo-figurine" alt="Boneco 3D de Jefferson" loading="eager" />
     <img src="./img/boneca-beatriz.webp" id="bia-3d-img" class="solo-figurine" alt="Boneca 3D de Beatriz" loading="eager" />
   </div>
+
+  <!-- Hearts + caption for the scroll-driven ring scene -->
+  <div id="scene-hearts" aria-hidden="true">
+    <svg width="22" height="20" viewBox="0 0 24 22" fill="#c9a96e"><path d="M12 21C7 16.5 2 12.6 2 8.2 2 5 4.4 2.6 7.4 2.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.4 5.4 5.6 0 4.4-5 8.3-10 12.8z"/></svg>
+    <svg width="34" height="31" viewBox="0 0 24 22" fill="#b59254"><path d="M12 21C7 16.5 2 12.6 2 8.2 2 5 4.4 2.6 7.4 2.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.4 5.4 5.6 0 4.4-5 8.3-10 12.8z"/></svg>
+    <svg width="22" height="20" viewBox="0 0 24 22" fill="#c9a96e"><path d="M12 21C7 16.5 2 12.6 2 8.2 2 5 4.4 2.6 7.4 2.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.4 5.4 5.6 0 4.4-5 8.3-10 12.8z"/></svg>
+  </div>
+  <div id="scene-caption" aria-hidden="true"></div>
 
   <!-- Soft radial wash -->
   <div class="stage-wash" aria-hidden="true"></div>
@@ -2178,6 +2226,101 @@
         const t = clamp((x - e0) / (e1 - e0), 0, 1);
         return t * t * (3 - 2 * t);
       };
+      const lerp = (a, b, t) => a + (b - a) * t;
+
+      // ============================================================
+      // Cena scroll-driven das aliancas (scrub, reversivel):
+      //   0.00-0.26 aliancas vem de cantos opostos e batem no meio
+      //   0.26-0.34 rebote do encontro
+      //   0.34-0.56 cada alianca voa ate a mao estendida do boneco
+      //   0.56-0.68 alianca no dedo, bonecos reagem (pulinho/coracoes)
+      //   0.68-0.86 aliancas saem do dedo e voltam ao centro
+      //   0.86-1.00 cena se desfaz e o site continua normalmente
+      // ============================================================
+      function sceneProgress(scrollY) {
+        const spacer = document.getElementById('cena-portal-spacer');
+        const spacerH = spacer ? Math.max(1, spacer.offsetHeight) : window.innerHeight * 3;
+        const raw = clamp(scrollY / spacerH, 0, 1);
+        if (!reducedMotion) return { raw: raw, pp: raw, spacerH: spacerH };
+        // Reduced motion: cena estatica bonita (alianca no dedo), sem scrub animado
+        const pp = raw < 0.82 ? 0.62 : 0.62 + ((raw - 0.82) / 0.18) * 0.38;
+        return { raw: raw, pp: clamp(pp, 0, 1), spacerH: spacerH };
+      }
+
+      function couplePose(pp, timeSec) {
+        let enter = smoothstep(0.04, 0.24, pp);
+        const exitP = smoothstep(0.78, 0.94, pp);
+        if (reducedMotion) enter = 1;
+        const vis = enter * (1 - exitP);
+        const approach = smoothstep(0.34, 0.56, pp) * (1 - smoothstep(0.68, 0.84, pp));
+        const lean = smoothstep(0.18, 0.27, pp) * (1 - smoothstep(0.36, 0.54, pp));
+        const bounce = reducedMotion ? 0 : Math.sin(smoothstep(0.56, 0.70, pp) * Math.PI);
+        const floatJ = reducedMotion ? 0 : Math.sin(timeSec * 0.8) * 3;
+        const floatB = reducedMotion ? 0 : Math.sin(timeSec * 0.8 + Math.PI) * 3;
+        const baseSc = 0.92 + 0.08 * enter + bounce * 0.028 - exitP * 0.05;
+        return {
+          vis: vis, enter: enter, exitP: exitP, approach: approach, lean: lean, bounce: bounce,
+          jeff: {
+            tx: -(1 - enter) * 72 - exitP * 46 + approach * 12,
+            ty: (1 - enter) * 48 + exitP * 76 - bounce * 16 + floatJ,
+            sc: baseSc, rz: lean * 2.4 + approach * 1.1 - bounce * 1.2,
+            ry: (1 - enter) * 10 + (reducedMotion ? 0 : Math.sin(timeSec * 0.65) * 2)
+          },
+          bia: {
+            tx: (1 - enter) * 72 + exitP * 46 - approach * 12,
+            ty: (1 - enter) * 48 + exitP * 76 - bounce * 16 + floatB,
+            sc: baseSc, rz: -(lean * 2.4 + approach * 1.1 - bounce * 1.2),
+            ry: -(1 - enter) * 10 - (reducedMotion ? 0 : Math.sin(timeSec * 0.65) * 2)
+          }
+        };
+      }
+
+      function applyCouplePose(pp, timeSec) {
+        const pose = couplePose(pp, timeSec);
+        const stageEl = document.getElementById('couple-3d-stage');
+        const jeffEl = document.getElementById('jeff-3d-img');
+        const biaEl = document.getElementById('bia-3d-img');
+        if (stageEl) {
+          stageEl.style.opacity = pose.vis.toFixed(3);
+          stageEl.style.visibility = pose.vis < 0.01 ? 'hidden' : 'visible';
+        }
+        const put = (el, o) => {
+          if (!el) return;
+          el.style.transform =
+            'translate3d(' + o.tx.toFixed(1) + 'px,' + o.ty.toFixed(1) + 'px,0)' +
+            ' scale(' + o.sc.toFixed(3) + ')' +
+            ' rotateZ(' + o.rz.toFixed(2) + 'deg)' +
+            ' rotateY(' + o.ry.toFixed(2) + 'deg)';
+        };
+        put(jeffEl, pose.jeff);
+        put(biaEl, pose.bia);
+        return pose;
+      }
+
+      // Mao estendida de cada boneco em fracao da tela (segue a pose)
+      function handScreenFrac(which, pose, metrics) {
+        const box = which === 'jeff' ? metrics.jeffBox : metrics.biaBox;
+        const o = which === 'jeff' ? pose.jeff : pose.bia;
+        if (!box || !box.w || !box.h) {
+          return which === 'jeff' ? { fx: 0.12, fy: 0.53 } : { fx: 0.88, fy: 0.48 };
+        }
+        const aspect = which === 'jeff' ? 515 / 1169 : 508 / 1059;
+        const renderedW = Math.min(box.w, box.h * aspect);
+        const renderedH = Math.min(box.h, box.w / aspect);
+        const offX = (box.w - renderedW) / 2;
+        const offY = (box.h - renderedH) / 2;
+        const frac = which === 'jeff' ? { x: 0.12, y: 0.52 } : { x: 0.875, y: 0.47 };
+        const baseX = box.left + offX + frac.x * renderedW;
+        const baseY = box.top + offY + frac.y * renderedH;
+        const originX = box.left + box.w * 0.5;
+        const originY = box.top + box.h * 0.88;
+        const rad = (o.rz * Math.PI) / 180;
+        const dx = (baseX - originX) * o.sc;
+        const dy = (baseY - originY) * o.sc;
+        const x = originX + dx * Math.cos(rad) - dy * Math.sin(rad) + o.tx;
+        const y = originY + dx * Math.sin(rad) + dy * Math.cos(rad) + o.ty;
+        return { fx: x / Math.max(1, metrics.vw), fy: y / Math.max(1, metrics.vh) };
+      }
 
       // ============================================================
       // 1. Toast, Pix & Calendar
@@ -2491,7 +2634,10 @@
       const jeffImgEl = document.getElementById('jeff-3d-img');
       const biaImgEl = document.getElementById('bia-3d-img');
       const portalSpacer = document.getElementById('cena-portal-spacer');
+      const sceneCaptionEl = document.getElementById('scene-caption');
+      const sceneHeartsEl = document.getElementById('scene-hearts');
       let envelopeOpened = true;
+      let lastCaptionText = '';
 
       // ============================================================
       // 1f. Golden Confetti / Petals Burst Canvas
@@ -2885,6 +3031,8 @@
           metrics.mapH = Math.max(1, routeMapCard.offsetHeight);
         }
         metrics.sectionTops = sections.map((s) => (s ? s.offsetTop : 0));
+        if (jeffImgEl) metrics.jeffBox = { left: jeffImgEl.offsetLeft, top: jeffImgEl.offsetTop, w: jeffImgEl.offsetWidth, h: jeffImgEl.offsetHeight };
+        if (biaImgEl) metrics.biaBox = { left: biaImgEl.offsetLeft, top: biaImgEl.offsetTop, w: biaImgEl.offsetWidth, h: biaImgEl.offsetHeight };
         parallaxCards.forEach((item) => {
           item.center = getAbsoluteTop(item.el) + item.el.offsetHeight * 0.5;
         });
@@ -3043,23 +3191,52 @@
       // ============================================================
       let lastActiveDot = -1;
 
-      function updateScrollDOM(scrollY) {
+      function updateScrollDOM(scrollY, timeSec) {
         const pct = clamp(scrollY / metrics.docMax, 0, 1);
         if (progressRail) {
           progressRail.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
         }
 
-        // 0. Fade out the B & J monogram sitting inside the REAL 3D ring1
+        // 0. Cena das aliancas: monograma sai, legenda/coracoes/bonecos acompanham o scrub
+        const scene = sceneProgress(scrollY);
+        const pp = scene.pp;
+        window.__cinemaScenePP = pp;
         if (ringPortal) {
-          const portalSpan = portalSpacer ? Math.max(1, portalSpacer.offsetHeight * 0.72) : metrics.vh * 0.65;
-          const pp = clamp(scrollY / portalSpan, 0, 1);
-          const op = clamp(1 - smoothstep(0.08, 0.78, pp), 0, 1);
+          const op = clamp(1 - smoothstep(0.01, 0.15, scene.raw), 0, 1);
           ringPortal.style.opacity = op.toFixed(3);
-          ringPortal.style.transform = 'scale(' + (1 + pp * 0.55).toFixed(3) + ')';
-          ringPortal.classList.toggle('is-gone', pp >= 0.99);
+          ringPortal.style.transform = 'scale(' + (1 + scene.raw * 0.35).toFixed(3) + ')';
+          ringPortal.classList.toggle('is-gone', scene.raw >= 0.16);
           if (portalCue) {
-            portalCue.style.opacity = String(clamp(1 - pp * 3.2, 0, 1));
+            portalCue.style.opacity = String(clamp(1 - scene.raw * 14, 0, 1));
           }
+        }
+        applyCouplePose(pp, timeSec || 0);
+        const stageCanvasEl = document.getElementById('stage-3d');
+        if (stageCanvasEl) stageCanvasEl.style.zIndex = pp < 0.88 ? '4' : '1';
+        if (sceneCaptionEl) {
+          let text = '';
+          if (reducedMotion) text = 'Jefferson & Beatriz — uma mesma promessa';
+          else if (pp < 0.22) text = 'Role e veja as alianças se encontrarem';
+          else if (pp < 0.34) text = 'Um encontro, uma promessa';
+          else if (pp < 0.68) text = 'E elas encontram o dedo de cada um';
+          else text = '';
+          if (text !== lastCaptionText) {
+            lastCaptionText = text;
+            sceneCaptionEl.textContent = text;
+          }
+          const capOp = reducedMotion
+            ? clamp(1 - smoothstep(0.86, 0.96, scene.raw), 0, 1)
+            : smoothstep(0.06, 0.10, pp) * (1 - smoothstep(0.68, 0.76, pp));
+          sceneCaptionEl.style.opacity = capOp.toFixed(3);
+          sceneCaptionEl.style.transform = 'translateX(-50%) translateY(' + ((1 - capOp) * 8).toFixed(1) + 'px)';
+        }
+        if (sceneHeartsEl) {
+          const heartIn = smoothstep(0.54, 0.62, pp);
+          const heartOp = heartIn * (1 - smoothstep(0.70, 0.82, pp));
+          const rise = smoothstep(0.54, 0.82, pp);
+          sceneHeartsEl.style.opacity = heartOp.toFixed(3);
+          sceneHeartsEl.style.transform =
+            'translate(-50%,' + (-26 * rise).toFixed(1) + 'px) scale(' + (0.82 + 0.28 * heartIn).toFixed(3) + ')';
         }
 
         // Scene 2: Photo reveal synced to falling-and-rising ring
@@ -3617,89 +3794,111 @@
               gy = gy * (1 - openBlend) + (-0.22 + Math.sin(timeSec * 0.75) * 0.1) * openBlend;
             }
 
-            // Seamless 3D Ring Portal + Ring Clink + Spin + Slide onto Jefferson & Beatriz 3D Figurines!
-            const portalSpan = portalSpacer ? Math.max(1, portalSpacer.offsetHeight * 1.15) : metrics.vh * 1.05;
-            const pp = clamp(smoothScroll / portalSpan, 0, 1);
-            const pEase = pp * pp * (3 - 2 * pp); // 0 = portal frame, 1 = normal linked rings
+            // Cena scroll-driven: cantos -> batem no meio -> dedo -> saem -> centro
+            const sceneProg = sceneProgress(smoothScroll);
+            const pp = sceneProg.pp;
+            const nb = smoothstep(0.84, 0.98, pp); // blend p/ coreografia normal do site
+            const pEase = nb;
+            const pose = couplePose(pp, timeSec);
+            const jeffHand = handScreenFrac('jeff', pose, metrics);
+            const biaHand = handScreenFrac('bia', pose, metrics);
 
-            // Moment timeline inside the opening:
-            //   0.00–0.28: Ring1 frames B&J; ring2 slides in & rings clink together with a golden spark!
-            //   0.28–0.72: Both figurines rise up; rings spin & glide straight onto Jefferson's & Beatriz's fingers!
-            //   0.72–1.00: Figurines descend gracefully & rings return to full interlocking 3D centerpiece!
-            const clinkIn = smoothstep(0.08, 0.28, pp);
-            const coupleIn = smoothstep(0.24, 0.44, pp);
-            const coupleOut = 1 - smoothstep(0.76, 0.96, pp);
-            const coupleVis = coupleIn * coupleOut;
-            const onFinger = 0; // alianca proporcional: nunca gigante entre os bonecos
+            const meetD = clamp(metrics.vw * 0.195, 66, 106);
+            const fingerD = clamp(metrics.vw * 0.09, 32, 44);
+            const cornerD = meetD * 0.92;
 
-            if (coupleStageEl) {
-              coupleStageEl.style.opacity = coupleVis.toFixed(3);
-              const enterX = (1 - coupleVis) * 60;
-              const enterY = (1 - coupleVis) * 30;
-              const sc = 0.9 + coupleVis * 0.1;
-              if (jeffImgEl) {
-                const jry = 8 * (1 - coupleVis) + pointerX * 6 + Math.sin(timeSec * 0.65) * 2;
-                const jrx = -pointerY * 3;
-                const floatY = Math.sin(timeSec * 0.8) * 3;
-                jeffImgEl.style.transform = 'translate3d(' + (-enterX).toFixed(1) + 'px,' + (enterY + floatY).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + jry.toFixed(2) + 'deg) rotateX(' + jrx.toFixed(2) + 'deg)';
+            function ringScene(side, hand) {
+              const corner = side < 0 ? { x: 0.17, y: 0.19 } : { x: 0.83, y: 0.79 };
+              const meet = { x: 0.5 + side * 0.098, y: 0.455 };
+              const rebound = { x: 0.5 + side * 0.128, y: 0.432 };
+              const center = { x: 0.5 + side * 0.055, y: 0.47 };
+              let fx, fy, diam;
+              if (pp < 0.26) {
+                const k = smoothstep(0.02, 0.26, pp);
+                fx = lerp(corner.x, meet.x, k);
+                fy = lerp(corner.y, meet.y, k) + (side < 0 ? -1 : 1) * Math.sin(k * Math.PI) * 0.045;
+                diam = lerp(cornerD, meetD, k);
+              } else if (pp < 0.34) {
+                const k = smoothstep(0.26, 0.34, pp);
+                fx = lerp(meet.x, rebound.x, k);
+                fy = lerp(meet.y, rebound.y, k);
+                diam = lerp(meetD, meetD * 0.96, k);
+              } else if (pp < 0.56) {
+                const k = smoothstep(0.34, 0.56, pp);
+                fx = lerp(rebound.x, hand.fx, k);
+                fy = lerp(rebound.y, hand.fy, k) - Math.sin(k * Math.PI) * 0.07;
+                diam = lerp(meetD * 0.96, fingerD, k);
+              } else if (pp < 0.68) {
+                fx = hand.fx;
+                fy = hand.fy;
+                diam = fingerD * (1 + Math.sin(smoothstep(0.56, 0.68, pp) * Math.PI) * 0.06);
+              } else if (pp < 0.86) {
+                const k = smoothstep(0.68, 0.86, pp);
+                fx = lerp(hand.fx, center.x, k);
+                fy = lerp(hand.fy, center.y, k) - Math.sin(k * Math.PI) * 0.05;
+                diam = lerp(fingerD, meetD * 0.82, k);
+              } else {
+                fx = center.x; fy = center.y; diam = meetD * 0.82;
               }
-              if (biaImgEl) {
-                const bry = -8 * (1 - coupleVis) + pointerX * 6 - Math.sin(timeSec * 0.65) * 2;
-                const brx = -pointerY * 3;
-                const floatY = Math.sin(timeSec * 0.8 + Math.PI) * 3;
-                biaImgEl.style.transform = 'translate3d(' + enterX.toFixed(1) + 'px,' + (enterY + floatY).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + bry.toFixed(2) + 'deg) rotateX(' + brx.toFixed(2) + 'deg)';
-              }
+              return { fx: fx, fy: fy, diam: diam };
             }
 
-            // Golden clink sparkle right when the two rings touch!
-            const clinkPeak = Math.exp(-Math.pow((pp - 0.28) / 0.06, 2));
-            clinkFlare.material.opacity = clinkPeak * 0.95;
-            const cfs = 0.6 + clinkPeak * 2.1;
-            clinkFlare.scale.set(cfs, cfs, 1);
+            // Tela -> mundo no plano z=0 (camera centrada durante a cena)
+            const camDist = Math.max(4, camera.position.z);
+            const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camDist;
+            const visW = visH * camera.aspect;
+            const toWorld = (fx, fy) => ({ x: (fx - 0.5) * visW, y: (0.5 - fy) * visH });
+            const pxScale = (diamPx, radius) => ((diamPx / Math.max(1, metrics.vw)) * visW) / (2 * radius);
 
             // Base linked choreography after the couple exits
             const part = smoothstep(0.42, 0.6, t) * (1 - smoothstep(0.82, 0.95, t));
             const linkedSpread = 0.62 + part * 1.45;
 
-            // Interpolate each ring smoothly: portal -> clink -> spin onto fingers -> back to linked pair!
-            const spinBurst = Math.sin(clinkIn * Math.PI) * Math.PI * 2.2;
-            const fingerScale = 1 - onFinger * 0.4; // reduz menos para alianças proporcionais
+            const fingerBlend = smoothstep(0.38, 0.56, pp) * (1 - smoothstep(0.68, 0.80, pp));
+            const flyWobble = reducedMotion ? 0 : Math.sin(pp * 26) * 0.55 * (1 - smoothstep(0.18, 0.27, pp));
 
-            const jWorldX = (isMobile ? -0.14 : -0.18);
-            const bWorldX = (isMobile ? 0.14 : 0.18);
-            const fingerWorldY = 0.04;
+            function placeRing(ring, side, hand, radius, normalLocal, normalRot) {
+              const sc = ringScene(side, hand);
+              const w = toWorld(sc.fx, sc.fy);
+              ring.position.x = lerp(w.x, normalLocal.x, nb);
+              ring.position.y = lerp(w.y, normalLocal.y, nb);
+              ring.position.z = lerp(0.35, 0, nb);
+              ring.scale.setScalar(lerp(pxScale(sc.diam, radius), 1, nb));
+              const sceneRotX = 0.16 + fingerBlend * 0.88;
+              const sceneRotY = flyWobble * (side < 0 ? 1 : -1) + side * fingerBlend * 0.35;
+              const sceneRotZ = side * -0.28 * (1 - smoothstep(0.05, 0.26, pp)) - side * fingerBlend * 0.45;
+              ring.rotation.x = lerp(sceneRotX, normalRot.x, nb);
+              ring.rotation.y = lerp(sceneRotY, normalRot.y, nb);
+              ring.rotation.z = lerp(sceneRotZ, normalRot.z, nb);
+            }
 
-            const r1BaseX = (-linkedSpread * pEase * 0.6) * (1 - onFinger) + jWorldX * onFinger;
-            const r2BaseX = ((1 - pEase) * 2.9 + linkedSpread * pEase * 0.6) * (1 - onFinger) + bWorldX * onFinger;
-            const clinkPull = Math.exp(-Math.pow((pp - 0.28) / 0.09, 2));
+            placeRing(ring1, -1, jeffHand, 1.28,
+              { x: -linkedSpread * 0.6, y: 0 },
+              { x: 0.16, y: 0.18 + dropArc * 0.12, z: 0.08 + (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
+            placeRing(ring2, 1, biaHand, 1.18,
+              { x: linkedSpread * 0.6, y: 0 },
+              { x: 0.24, y: Math.PI * 0.45 - dropArc * 0.12, z: -0.1 - (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
 
-            ring1.position.x = r1BaseX + clinkPull * (0.28 - r1BaseX) * 0.35;
-            ring2.position.x = r2BaseX + clinkPull * (-0.28 - r2BaseX) * 0.35;
-            ring1.position.y = (fingerWorldY * onFinger) / Math.max(0.25, ringGroup.scale.y || 1);
-            ring2.position.y = (fingerWorldY * onFinger) / Math.max(0.25, ringGroup.scale.y || 1);
+            // Brilho do encontro (batida) e do momento em que entra no dedo
+            const clinkPeak = Math.exp(-Math.pow((pp - 0.26) / 0.03, 2));
+            const fingerPeak = Math.exp(-Math.pow((pp - 0.56) / 0.025, 2)) * 0.55;
+            const flareW = toWorld(0.5, pp < 0.45 ? 0.455 : 0.42);
+            clinkFlare.position.set(flareW.x, flareW.y, 0.6);
+            clinkFlare.material.opacity = reducedMotion ? 0 : Math.max(clinkPeak, fingerPeak) * 0.95;
+            const cfs = 0.35 + Math.max(clinkPeak, fingerPeak) * 1.05;
+            clinkFlare.scale.set(cfs, cfs, 1);
 
-            ring1.scale.setScalar(fingerScale);
-            ring2.scale.setScalar(fingerScale);
+            ringGroup.position.x += ((gx + pointerX * 0.3) * nb - ringGroup.position.x) * 0.12;
+            ringGroup.position.y += ((gy - pointerY * 0.18) * nb - ringGroup.position.y) * 0.12;
+            ringGroup.position.z += (gz * nb - ringGroup.position.z) * 0.12;
 
-            ring1.rotation.x = 0.16 * pEase + onFinger * 0.3;
-            ring1.rotation.y = (0.18 + dropArc * 0.12) * pEase + spinBurst * (1 - onFinger);
-            ring1.rotation.z = (0.08 + (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04)) * pEase;
-
-            ring2.rotation.y = Math.PI * 0.45 - dropArc * 0.12 - spinBurst * (1 - onFinger);
-            ring2.rotation.z = -0.1 - (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04);
-
-            ringGroup.position.x += ((gx + pointerX * 0.3) * pEase * (1 - onFinger) - ringGroup.position.x) * 0.1;
-            ringGroup.position.y += ((gy - pointerY * 0.18) * pEase * (1 - onFinger) - ringGroup.position.y) * 0.1;
-            ringGroup.position.z += ((gz * pEase + onFinger * 0.45) - ringGroup.position.z) * 0.1;
-
-            const baseScale = isMobile ? 0.4 : 0.5;
-            const portalScale = isMobile ? 0.5 : 0.6;
-            const targetScale = (portalScale * (1 - pEase) + (baseScale * (1 + dropArc * 0.28 - part * 0.12)) * pEase) * (1 - coupleVis * 0.72);
-            const curS = ringGroup.scale.x + (targetScale - ringGroup.scale.x) * 0.12;
+            const baseScale = isMobile ? 0.36 : 0.46;
+            const targetScale = lerp(1, baseScale * (1 + dropArc * 0.28 - part * 0.12), nb);
+            const curS = ringGroup.scale.x + (targetScale - ringGroup.scale.x) * 0.14;
             ringGroup.scale.setScalar(curS);
 
-            ringGroup.rotation.y = (t * Math.PI * 3.0 + (reducedMotion ? 0 : timeSec * 0.2)) * pEase * (1 - onFinger);
-            ringGroup.rotation.x = (Math.sin(t * Math.PI * 2) * 0.28 + dropArc * 1.1) * pEase * (1 - onFinger);
+            ringGroup.rotation.y = (t * Math.PI * 3.0 + (reducedMotion ? 0 : timeSec * 0.2)) * nb;
+            ringGroup.rotation.x = (Math.sin(t * Math.PI * 2) * 0.28 + dropArc * 1.1) * nb;
 
             diamond.rotation.y = timeSec * 0.9;
 
@@ -3720,10 +3919,8 @@
             const routePan = smoothstep(0.45, 0.56, t) * (1 - smoothstep(0.68, 0.78, t));
             const tx = ((isMobile ? 0 : macroBlend * 1.15 - routePan * 0.85) + pointerX * 0.16) * pEase;
             const ty = (macroBlend * 0.25 + routePan * 0.35 - pointerY * 0.1) * pEase;
-            // Start VERY close to ring1 (portal macro!) then glide smoothly back to full hero view
-            const portalCamZ = isMobile ? 5.2 : 4.25;
             const normalCamZ = camBaseZ - macroBlend * 1.55 + routePan * 1.15;
-            const tz = portalCamZ * (1 - pEase) + normalCamZ * pEase;
+            const tz = camBaseZ * (1 - pEase) + normalCamZ * pEase;
             camera.position.x += (tx - camera.position.x) * 0.08;
             camera.position.y += (ty - camera.position.y) * 0.08;
             camera.position.z += (tz - camera.position.z) * 0.08;
@@ -3748,15 +3945,18 @@
       }
 
 
-      // Prova visual: ?cena=bonecos abre direto no momento dos bonecos
-      if (location.search.indexOf('cena=bonecos') !== -1) {
+      // Prova visual: ?cena=bonecos ou ?pp=0.26 abre direto num estagio da cena
+      (function () {
+        var m = location.search.match(/[?&]pp=([0-9.]+)/);
+        var target = m ? parseFloat(m[1]) : (location.search.indexOf('cena=bonecos') !== -1 ? 0.62 : null);
+        if (target === null || isNaN(target)) return;
         window.addEventListener('load', function () {
           setTimeout(function () {
             var sp = document.getElementById('cena-portal-spacer');
-            if (sp) window.scrollTo(0, sp.offsetHeight * 0.55);
+            if (sp) window.scrollTo(0, sp.offsetHeight * Math.min(1, Math.max(0, target)));
           }, 350);
         });
-      }
+      })();
       measureLayout();
       let stage = window.THREE ? initThree() : null;
       if (!stage) {
@@ -3792,7 +3992,7 @@
           updateCarouselDepthFocus();
         }
 
-        updateScrollDOM(smoothScroll);
+        updateScrollDOM(smoothScroll, (now - startTime) * 0.001);
         if (stage) {
           stage.render(smoothScroll, (now - startTime) * 0.001);
         }
