@@ -1,0 +1,3989 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Jefferson &amp; Beatriz — Experiência Cinematográfica</title>
+  <meta name="description" content="Uma jornada cinematográfica em 3D até o casamento de Jefferson & Beatriz. 06 de fevereiro de 2027, Cascavel - PR." />
+  <meta name="theme-color" content="#fafaf8" />
+  <link rel="icon" type="image/svg+xml" href="/icon-192.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+  <meta property="og:title" content="Jefferson & Beatriz — 06.02.2027" />
+  <meta property="og:description" content="Role a página e viva a experiência cinematográfica do nosso grande dia." />
+  <meta property="og:type" content="website" />
+  <meta property="og:image" content="https://casamento-ten-rho.vercel.app/img/og/og-home.jpg" />
+
+  <!-- Local self-hosted fonts (CSP font-src 'self') -->
+  <link rel="preload" href="./fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/cormorant-garamond-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" href="./fonts/montserrat-latin.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="stylesheet" href="./css/fonts.css?v=1" />
+  <link rel="stylesheet" href="./vendor/leaflet/leaflet.css" />
+
+  <style>
+    :root {
+      /* Exact site palette from index.html & tailwind.config.js */
+      --champagne: #fafaf8;
+      --champagne-warm: #f3efe6;
+      --vinho: #1a1a2e;
+      --vinho-soft: #2e304d;
+      --dourado: #c9a96e;
+      --dourado-deep: #96743d;
+      --dourado-soft: #e2c997;
+      --ink: #222334;
+      --muted: #5a5b6e;
+      --surface: rgba(255, 255, 255, 0.64);
+      --glass-blur: blur(12px) saturate(1.28);
+      --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 1px 0 0 rgba(255, 255, 255, 0.55), inset 0 -1px 0 rgba(201, 169, 110, 0.2);
+      --border-gold: rgba(201, 169, 110, 0.36);
+      --border-soft: rgba(26, 26, 46, 0.09);
+      --shadow-soft: 0 22px 54px -22px rgba(26, 26, 46, 0.16);
+      --shadow-card: 0 26px 60px -24px rgba(26, 26, 46, 0.15), 0 2px 10px rgba(201, 169, 110, 0.09), var(--glass-inset);
+      --ease-cine: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background: var(--champagne);
+      color: var(--ink);
+      font-family: 'Montserrat', system-ui, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background:
+        radial-gradient(ellipse 70% 50% at 15% 5%, rgba(201, 169, 110, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 92%, rgba(201, 169, 110, 0.13), transparent 58%),
+        var(--champagne);
+      color: var(--ink);
+      overflow-x: hidden;
+      min-height: 100svh;
+      position: relative;
+    }
+
+    /* Refined frosted glass & diagonal specular sheen */
+    .venue-card,
+    .countdown-panel,
+    .gift-card-3d,
+    .mural-note,
+    .nav-link:not(.nav-link--primary),
+    .music-pill:not(.is-playing),
+    .route-map-badge,
+    .map-replay-btn {
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+    }
+    .venue-card,
+    .countdown-panel,
+    .mural-note {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.52) 55%, rgba(248, 243, 233, 0.62) 100%);
+      box-shadow: var(--shadow-card);
+    }
+    .venue-card::after,
+    .countdown-panel::after,
+    .mural-note::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(
+        118deg,
+        transparent 18%,
+        rgba(255, 255, 255, 0.42) 38%,
+        rgba(255, 255, 255, 0.06) 52%,
+        transparent 68%
+      );
+      opacity: 0.75;
+    }
+    .gift-card-3d {
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.56) 52%, rgba(247, 242, 232, 0.7) 100%);
+    }
+
+    /* Subtle film grain */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      background-image: url('./img/noise.svg');
+      opacity: 0.02;
+      pointer-events: none;
+      z-index: 55;
+    }
+
+    /* Fixed 3D WebGL stage */
+    #stage-3d {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* Two independent 3D floating figurines (Jefferson left, Beatriz right) */
+    #couple-3d-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(0.2rem, 2.5vw, 1.8rem);
+      opacity: 0;
+      perspective: 1150px;
+      background: radial-gradient(circle at 50% 50%, rgba(235, 210, 158, 0.22) 0%, rgba(250, 250, 248, 0) 54%);
+      will-change: opacity;
+    }
+    .solo-figurine {
+      height: min(68svh, 500px);
+      width: auto;
+      max-width: 44vw;
+      object-fit: contain;
+      mix-blend-mode: multiply;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: contrast(1.06) saturate(1.12) drop-shadow(0 18px 26px rgba(26, 26, 46, 0.14));
+      will-change: transform;
+      transform-style: preserve-3d;
+    }
+
+    /* Soft atmospheric wash so text stays crisp over 3D objects */
+    .stage-wash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(250, 250, 248, 0) 32%, rgba(250, 250, 248, 0.42) 100%);
+    }
+
+    /* Graceful fallback if WebGL is unavailable */
+    .ring-fallback {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+    }
+    .ring-fallback.active { display: flex; }
+    .ring-fallback svg {
+      width: min(72vw, 380px);
+      opacity: 0.34;
+      transition: opacity 0.5s ease;
+      filter: drop-shadow(0 18px 28px rgba(201, 169, 110, 0.25));
+    }
+    .ring-fallback.is-dimmed svg {
+      opacity: 0.12;
+    }
+
+    /* ============================================================
+       SEAMLESS 3D RING PORTAL (monogram floats inside real Three.js ring1!)
+       ============================================================ */
+    #ring-portal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      text-align: center;
+      will-change: opacity, transform;
+    }
+    #ring-portal.is-gone {
+      opacity: 0;
+      visibility: hidden;
+    }
+    .portal-mono {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.8rem, 11vw, 4.2rem);
+      font-weight: 700;
+      color: var(--vinho);
+      letter-spacing: 0.04em;
+      line-height: 1;
+      text-shadow: 0 2px 18px rgba(250, 250, 248, 0.9);
+    }
+    .portal-mono span { color: var(--dourado); }
+    .portal-date {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.24em;
+      color: var(--dourado-deep);
+    }
+    .portal-divider {
+      width: 46px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--dourado), transparent);
+      margin: 0.12rem 0;
+    }
+    .portal-cue {
+      position: fixed;
+      left: 50%;
+      bottom: max(2rem, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 42;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .portal-cue span {
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--dourado-deep);
+    }
+    .portal-cue-line {
+      width: 1.5px;
+      height: 36px;
+      background: linear-gradient(to bottom, var(--dourado), transparent);
+      animation: cuePulse 2s ease-in-out infinite;
+      transform-origin: top;
+    }
+    /* Spacer that drives the real 3D ring portal choreography */
+    #cena-portal-spacer {
+      height: 145svh;
+      position: relative;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    /* Confetti burst canvas */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    /* Real Cascavel Leaflet map with scroll-driven wedding car */
+    .route-map-card {
+      max-width: 960px;
+      margin: 0 auto 2rem;
+      border-radius: 1.5rem;
+      overflow: hidden;
+      background: #f5f1e8;
+      border: 1px solid var(--border-gold);
+      box-shadow: var(--shadow-card);
+      position: relative;
+      z-index: 4;
+    }
+    #real-cascavel-map {
+      width: 100%;
+      height: clamp(280px, 44vw, 400px);
+      background: #f2ede3;
+      z-index: 1;
+    }
+    #real-cascavel-map .leaflet-tile-pane {
+      filter: sepia(0.2) saturate(0.7) brightness(1.04) contrast(0.96);
+    }
+    .route-map-badge {
+      position: absolute;
+      top: 0.85rem;
+      left: 0.85rem;
+      z-index: 500;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--vinho);
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-gold);
+      border-radius: 999px;
+      padding: 0.36rem 0.82rem;
+      box-shadow: 0 6px 18px rgba(26, 26, 46, 0.14);
+      pointer-events: none;
+    }
+    .leaflet-control-attribution {
+      font-size: 9px !important;
+      background: rgba(255, 255, 255, 0.78) !important;
+    }
+    .wedding-car-icon {
+      background: transparent !important;
+      border: none !important;
+    }
+    .pin-label-wrap {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1.5px solid #c9a96e;
+      border-radius: 999px;
+      padding: 2px 8px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 10px;
+      font-weight: 700;
+      color: #1a1a2e;
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(26, 26, 46, 0.18);
+    }
+    /* Floating arrival badge when wedding car reaches Recanto Família Souza */
+    .map-arrival-pill {
+      position: absolute;
+      left: 50%;
+      bottom: 0.9rem;
+      transform: translate3d(-50%, 16px, 0);
+      z-index: 520;
+      padding: 0.5rem 1.1rem;
+      border-radius: 999px;
+      background: var(--vinho);
+      color: #fff;
+      border: 1.5px solid var(--dourado);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 28px rgba(26, 26, 46, 0.34);
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.4s ease, transform 0.45s var(--ease-cine);
+    }
+    .map-arrival-pill.is-visible {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+    /* Cinema screening room frame for civil reel video */
+    .cinema-screening {
+      width: 100%;
+      max-width: 760px;
+      margin: 1.75rem auto 0;
+      padding: 0.75rem;
+      border-radius: 1.5rem;
+      background: linear-gradient(155deg, #1a1a2e 0%, #262844 100%);
+      border: 1.5px solid rgba(201, 169, 110, 0.5);
+      box-shadow: 0 34px 72px -24px rgba(26, 26, 46, 0.42);
+    }
+    .cinema-screen-inner {
+      position: relative;
+      border-radius: 1.05rem;
+      overflow: hidden;
+      background: #0d0e18;
+      aspect-ratio: 16 / 9;
+    }
+    .cinema-screen-inner video {
+      width: 100%;
+      height: 100%;
+      display: block;
+      object-fit: cover;
+    }
+    .cinema-screen-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.7rem 0.65rem 0.25rem;
+      color: rgba(250, 250, 248, 0.88);
+      font-size: 0.74rem;
+    }
+    .cinema-screen-meta strong {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.12rem;
+      font-weight: 500;
+      color: var(--dourado-soft);
+      letter-spacing: 0.03em;
+    }
+    /* Discreet replay button in footer */
+    .replay-btn {
+      margin-top: 1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.5rem 1rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-gold);
+      background: rgba(255, 255, 255, 0.85);
+      color: var(--vinho);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-cine), border-color 0.25s ease;
+    }
+    .replay-btn:hover {
+      border-color: var(--dourado);
+      transform: translateY(-2px);
+    }
+
+    /* Floating parallax mural (real Supabase messages) */
+    .mural-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.15rem;
+      max-width: 1020px;
+      margin: 0 auto;
+    }
+    .mural-note {
+      padding: 1.35rem 1.3rem;
+      border-radius: 1.35rem;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border-gold);
+      box-shadow: var(--shadow-card);
+      will-change: transform;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.85rem;
+    }
+    .mural-msg {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.25rem;
+      font-style: italic;
+      line-height: 1.4;
+      color: var(--vinho);
+    }
+    .mural-author {
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--dourado-deep);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      border-top: 1px solid var(--border-soft);
+      padding-top: 0.65rem;
+    }
+    .mural-item {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.7rem;
+      text-align: right;
+    }
+
+    /* Diagonal golden lens flare sweep between chapters */
+    #flare-sweep {
+      position: fixed;
+      inset: -25%;
+      z-index: 62;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(-115%, 0, 0) rotate(-18deg);
+      background: linear-gradient(
+        90deg,
+        transparent 0%,
+        rgba(201, 169, 110, 0.04) 36%,
+        rgba(244, 226, 184, 0.34) 50%,
+        rgba(201, 169, 110, 0.05) 64%,
+        transparent 100%
+      );
+      will-change: transform, opacity;
+    }
+    #flare-sweep.is-sweeping {
+      animation: flareSweep 1.05s var(--ease-cine) forwards;
+    }
+    @keyframes flareSweep {
+      0% { transform: translate3d(-95%, 0, 0) rotate(-18deg); opacity: 0; }
+      22% { opacity: 1; }
+      80% { opacity: 0.9; }
+      100% { transform: translate3d(95%, 0, 0) rotate(-18deg); opacity: 0; }
+    }
+
+    /* Cinematic letterbox bars when watching/viewing the civil reel */
+    .letterbox-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 0px;
+      z-index: 48;
+      background: #1a1a2e;
+      pointer-events: none;
+      transition: height 0.65s var(--ease-cine);
+    }
+    .letterbox-bar--top {
+      top: 0;
+      border-bottom: 1px solid rgba(201, 169, 110, 0.45);
+    }
+    .letterbox-bar--bottom {
+      bottom: 0;
+      border-top: 1px solid rgba(201, 169, 110, 0.45);
+    }
+    body.is-cinema-mode .letterbox-bar {
+      height: clamp(24px, 4.8vh, 46px);
+    }
+
+    /* Apple-style mask-reveal for Cormorant Garamond chapter titles */
+    .mask-line {
+      display: block;
+      overflow: hidden;
+      padding-bottom: 0.06em;
+    }
+    .mask-line > span {
+      display: inline-block;
+      transform: translate3d(0, 108%, 0);
+      opacity: 0;
+      transition: transform 0.85s var(--ease-cine), opacity 0.55s ease;
+    }
+    .cine-reveal.in-view .mask-line > span,
+    .mask-line.in-view > span {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+
+    /* Scroll-grading subtle ambient tint */
+    body {
+      transition: background-color 0.9s ease;
+    }
+    body.grade-route {
+      background-color: #f6f2ea;
+    }
+    body.grade-cinema {
+      background-color: #f2eee6;
+    }
+
+    /* Carousel dots + pause button */
+    .c-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .c-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(26, 26, 46, 0.28);
+      background: transparent;
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.25s ease, background 0.25s ease, border-color 0.25s ease;
+    }
+    .c-dot.is-active {
+      background: var(--dourado);
+      border-color: var(--dourado-deep);
+      transform: scale(1.3);
+    }
+    .c-counter {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--dourado-deep);
+      min-width: 2.3rem;
+      text-align: center;
+    }
+    .c3d-slide {
+      transition: filter 0.35s ease, opacity 0.35s ease, border-color 0.35s ease;
+    }
+    .c3d-slide.is-side {
+      filter: blur(2.2px);
+      opacity: 0.72;
+    }
+    .c3d-slide.is-front {
+      filter: blur(0);
+      opacity: 1;
+      border-color: var(--dourado);
+    }
+
+    /* Map replay button & weather tip */
+    .map-replay-btn {
+      position: absolute;
+      bottom: 0.85rem;
+      left: 0.85rem;
+      z-index: 510;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      padding: 0.38rem 0.78rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 1px solid var(--border-gold);
+      color: var(--vinho);
+      font-size: 0.68rem;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 6px 16px rgba(26, 26, 46, 0.14);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .map-replay-btn:hover {
+      border-color: var(--dourado);
+      transform: translateY(-1px);
+    }
+    .weather-tip {
+      margin-top: 1.15rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.45rem 0.95rem;
+      border-radius: 999px;
+      background: rgba(201, 169, 110, 0.12);
+      border: 1px solid rgba(201, 169, 110, 0.32);
+      font-size: 0.76rem;
+      color: var(--vinho);
+      font-weight: 500;
+    }
+    .resume-music-btn {
+      display: none;
+      margin-left: auto;
+      padding: 0.32rem 0.75rem;
+      border-radius: 999px;
+      border: 1px solid rgba(201, 169, 110, 0.55);
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--dourado-soft);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease;
+    }
+    .resume-music-btn:hover { background: rgba(201, 169, 110, 0.24); }
+    .resume-music-btn.is-visible { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+    /* Preloader */
+    #cinema-loader {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: var(--champagne);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1.15rem;
+      transition: opacity 0.65s var(--ease-cine), visibility 0.65s ease;
+    }
+    #cinema-loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .loader-mono {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.5rem, 7vw, 3.8rem);
+      font-weight: 400;
+      letter-spacing: 0.12em;
+      color: var(--vinho);
+    }
+    .loader-mono span { color: var(--dourado); font-style: italic; }
+    .loader-bar {
+      width: 110px;
+      height: 2px;
+      background: rgba(26, 26, 46, 0.1);
+      overflow: hidden;
+      border-radius: 2px;
+      position: relative;
+    }
+    .loader-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, var(--dourado), transparent);
+      animation: loaderSlide 1.25s ease-in-out infinite;
+    }
+    @keyframes loaderSlide {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+
+    /* Top scroll progress rail */
+    .progress-rail {
+      position: fixed;
+      top: 0;
+      left: 0;
+      height: 2.5px;
+      width: 100%;
+      transform-origin: left center;
+      transform: scaleX(0);
+      z-index: 70;
+      background: linear-gradient(90deg, var(--dourado-deep), var(--dourado), var(--dourado-soft));
+      pointer-events: none;
+      will-change: transform;
+    }
+
+    /* Minimal floating navigation */
+    .cinema-nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: max(0.95rem, env(safe-area-inset-top)) clamp(1rem, 4vw, 2.5rem) 0.95rem;
+      background: linear-gradient(to bottom, rgba(250, 250, 248, 0.92) 45%, rgba(250, 250, 248, 0));
+      pointer-events: none;
+    }
+    .cinema-nav > * { pointer-events: auto; }
+    .nav-brand {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: var(--vinho);
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .nav-brand span { color: var(--dourado-deep); font-style: italic; }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .nav-link {
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--vinho);
+      text-decoration: none;
+      padding: 0.5rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid rgba(26, 26, 46, 0.16);
+      background: rgba(255, 255, 255, 0.85);
+      transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease, transform 0.25s var(--ease-cine);
+    }
+    .nav-link:hover, .nav-link:focus-visible {
+      border-color: var(--dourado);
+      transform: translateY(-1px);
+      outline: none;
+    }
+    .nav-link--primary {
+      background: var(--vinho);
+      color: #fff;
+      border-color: var(--vinho);
+    }
+    .nav-link--primary:hover, .nav-link--primary:focus-visible {
+      background: var(--vinho-soft);
+      border-color: var(--vinho-soft);
+      color: #fff;
+    }
+
+    /* Chapter indicator dots (desktop) */
+    .chapter-dots {
+      position: fixed;
+      right: clamp(0.75rem, 2.2vw, 1.65rem);
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      display: none;
+      flex-direction: column;
+      gap: 0.8rem;
+    }
+    @media (min-width: 900px) {
+      .chapter-dots { display: flex; }
+    }
+    .chapter-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(26, 26, 46, 0.3);
+      background: rgba(250, 250, 248, 0.7);
+      padding: 0;
+      cursor: pointer;
+      transition: transform 0.3s var(--ease-cine), background 0.3s ease, border-color 0.3s ease;
+    }
+    .chapter-dot:hover, .chapter-dot:focus-visible {
+      border-color: var(--dourado-deep);
+      outline: none;
+    }
+    .chapter-dot.is-active {
+      background: var(--dourado);
+      border-color: var(--dourado-deep);
+      transform: scale(1.45);
+    }
+
+    /* Main content above 3D canvas */
+    main {
+      position: relative;
+      z-index: 10;
+      overflow-x: clip;
+    }
+
+    .scene {
+      position: relative;
+      min-height: 100svh;
+      padding: clamp(5.2rem, 11vh, 7.5rem) clamp(1.2rem, 5vw, 3.75rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-x: clip;
+    }
+
+    .scene-inner {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    /* Typography */
+    .hero-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(3.1rem, 10vw, 7.2rem);
+      line-height: 0.94;
+      letter-spacing: -0.02em;
+      color: var(--vinho);
+    }
+    .hero-amp {
+      font-style: italic;
+      color: var(--dourado);
+      font-weight: 400;
+      display: inline-block;
+      margin: 0 0.08em;
+    }
+    .date-line {
+      font-size: clamp(0.76rem, 1.3vw, 0.88rem);
+      letter-spacing: 0.24em;
+      color: var(--dourado-deep);
+      font-weight: 600;
+    }
+    .eyebrow {
+      font-size: 0.74rem;
+      letter-spacing: 0.16em;
+      color: var(--dourado-deep);
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+    }
+    .chapter-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 500;
+      font-size: clamp(2.15rem, 5vw, 3.85rem);
+      line-height: 1.04;
+      letter-spacing: -0.015em;
+      color: var(--vinho);
+    }
+    .chapter-sub {
+      font-size: clamp(0.92rem, 1.45vw, 1.04rem);
+      line-height: 1.72;
+      color: var(--muted);
+      max-width: 52ch;
+      font-weight: 400;
+    }
+
+    /* Fast, GPU-friendly reveals */
+    .cine-reveal {
+      opacity: 0;
+      transform: translate3d(0, 22px, 0);
+      transition: opacity 0.65s var(--ease-cine), transform 0.72s var(--ease-cine);
+    }
+    .cine-reveal.in-view {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+    .cine-reveal.delay-1 { transition-delay: 75ms; }
+    .cine-reveal.delay-2 { transition-delay: 150ms; }
+
+    /* Buttons */
+    .btn-primary, .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.72rem 1.3rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: transform 0.25s var(--ease-cine), background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+    /* Subtle luxury light sweep on primary buttons */
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      background: var(--vinho);
+      color: #fff;
+      border-color: var(--vinho);
+      box-shadow: 0 10px 24px -10px rgba(26, 26, 46, 0.4);
+    }
+    .btn-primary::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -120%;
+      width: 65%;
+      height: 100%;
+      background: linear-gradient(110deg, transparent 20%, rgba(226, 201, 151, 0.34) 50%, transparent 80%);
+      transform: skewX(-18deg);
+      transition: left 0.72s var(--ease-cine);
+      pointer-events: none;
+    }
+    .btn-primary:hover::after {
+      left: 145%;
+    }
+    .btn-primary:hover, .btn-primary:focus-visible {
+      background: var(--vinho-soft);
+      border-color: var(--vinho-soft);
+      transform: translateY(-2px);
+      outline: none;
+    }
+    .btn-outline {
+      background: rgba(255, 255, 255, 0.9);
+      color: var(--vinho);
+      border-color: rgba(26, 26, 46, 0.18);
+    }
+    .btn-outline:hover, .btn-outline:focus-visible {
+      border-color: var(--dourado);
+      color: var(--vinho);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    /* Scene 1: Opening */
+    #cena-abertura {
+      align-items: center;
+      text-align: center;
+      justify-content: space-between;
+      padding-top: clamp(5rem, 12vh, 7.5rem);
+      padding-bottom: max(2rem, env(safe-area-inset-bottom));
+    }
+    .hero-top { margin-top: 3vh; }
+    .hero-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .scroll-cue {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--dourado-deep);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.18em;
+    }
+    .scroll-cue-line {
+      width: 1.5px;
+      height: 40px;
+      background: linear-gradient(to bottom, var(--dourado), transparent);
+      animation: cuePulse 2s ease-in-out infinite;
+      transform-origin: top;
+    }
+    @keyframes cuePulse {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.45; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
+
+    /* Scene 2: Falling Ring & GPU-Smooth Photo Reveal (no clip-path lag!) */
+    #cena-alianca {
+      min-height: 150svh;
+      padding: 0;
+      display: block;
+    }
+    .sticky-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1.25rem;
+    }
+    .photo-reveal-card {
+      position: relative;
+      width: min(92vw, 940px);
+      aspect-ratio: 16 / 10;
+      max-height: 70svh;
+      border-radius: 2rem;
+      overflow: hidden;
+      border: 1.5px solid var(--border-gold);
+      box-shadow: 0 40px 90px -28px rgba(26, 26, 46, 0.34);
+      opacity: 0;
+      transform: translate3d(0, 28px, 0) scale(0.84);
+      will-change: transform, opacity;
+      background: var(--vinho);
+    }
+    @media (max-width: 640px) {
+      .photo-reveal-card {
+        aspect-ratio: 4 / 5;
+        max-height: 66svh;
+        border-radius: 1.6rem;
+      }
+    }
+    .photo-reveal-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center;
+      transform: scale(1.06);
+      will-change: transform;
+    }
+    .photo-reveal-scrim {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(26, 26, 46, 0.84) 0%, rgba(26, 26, 46, 0.25) 48%, rgba(26, 26, 46, 0.1) 100%);
+    }
+    .photo-reveal-copy {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: clamp(1.35rem, 4vw, 2.75rem);
+      color: #fff;
+      text-align: center;
+    }
+    .photo-reveal-copy .eyebrow { color: var(--dourado-soft); }
+    .photo-reveal-copy h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-weight: 400;
+      font-size: clamp(1.85rem, 4.4vw, 3.2rem);
+      line-height: 1.06;
+      color: #fff;
+    }
+    .photo-reveal-copy p {
+      margin: 0.65rem auto 0;
+      max-width: 48ch;
+      font-size: clamp(0.84rem, 1.4vw, 0.96rem);
+      line-height: 1.6;
+      color: rgba(250, 250, 248, 0.86);
+    }
+
+    /* Scene 3: 3D Cylindrical Civil Photo Carousel */
+    .story-carousel-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2rem;
+    }
+    .story-head-center {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto;
+    }
+    .story-head-center p { margin: 0.9rem auto 0; }
+    .carousel-3d-viewport {
+      position: relative;
+      width: 100%;
+      max-width: 980px;
+      height: clamp(330px, 48vw, 430px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1150px;
+      touch-action: pan-y;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .carousel-3d-viewport:active { cursor: grabbing; }
+    .carousel-3d-ring {
+      position: relative;
+      width: clamp(220px, 30vw, 290px);
+      height: clamp(280px, 38vw, 355px);
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+    .c3d-slide {
+      position: absolute;
+      inset: 0;
+      border-radius: 1.25rem;
+      overflow: hidden;
+      background: #fff;
+      border: 1.5px solid var(--border-gold);
+      box-shadow: 0 28px 58px -20px rgba(26, 26, 46, 0.28);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      pointer-events: none;
+    }
+    .c3d-slide img {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      object-fit: cover;
+      object-position: center 22%;
+      display: block;
+    }
+    .c3d-slide figcaption {
+      padding: 0.68rem 0.9rem;
+      font-size: 0.76rem;
+      line-height: 1.35;
+      color: var(--vinho);
+      font-weight: 500;
+      background: #fff;
+      border-top: 1px solid var(--border-soft);
+      text-align: center;
+    }
+    .carousel-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+    .c-arrow {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(26, 26, 46, 0.18);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--vinho);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.25s ease, transform 0.25s var(--ease-cine), background 0.25s ease;
+    }
+    .c-arrow:hover, .c-arrow:focus-visible {
+      border-color: var(--dourado);
+      transform: translateY(-2px);
+      outline: none;
+    }
+    .c-hint {
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      color: var(--dourado-deep);
+      font-weight: 600;
+    }
+
+    /* Scene 4: Route with REAL Venue Photos */
+    .route-head {
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto 2.5rem;
+    }
+    .route-head p { margin: 0.85rem auto 0; }
+    .route-shell {
+      position: relative;
+      max-width: 960px;
+      margin: 0 auto;
+      padding-left: 2.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 2rem;
+      perspective: 1300px;
+    }
+    @media (max-width: 600px) {
+      .route-shell { padding-left: 2.15rem; }
+    }
+    .route-rail-bg,
+    .route-rail-fill {
+      position: absolute;
+      left: 9px;
+      top: 28px;
+      bottom: 28px;
+      width: 2px;
+      border-radius: 2px;
+    }
+    .route-rail-bg {
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(26, 26, 46, 0.18) 0px,
+        rgba(26, 26, 46, 0.18) 5px,
+        transparent 5px,
+        transparent 11px
+      );
+    }
+    .route-rail-fill {
+      background: linear-gradient(to bottom, var(--dourado-deep), var(--dourado));
+      transform-origin: top center;
+      transform: scaleY(0);
+      will-change: transform;
+    }
+    .venue-row {
+      position: relative;
+    }
+    .venue-card {
+      display: grid;
+      grid-template-columns: 1fr;
+      overflow: hidden;
+      border-radius: 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border-gold);
+      box-shadow: var(--shadow-card);
+      transform-style: preserve-3d;
+      will-change: transform;
+      transition: transform 0.28s var(--ease-cine), box-shadow 0.35s ease, border-color 0.35s ease;
+    }
+    .venue-card:hover {
+      border-color: var(--dourado);
+      box-shadow: 0 36px 76px -22px rgba(26, 26, 46, 0.22), 0 8px 24px rgba(201, 169, 110, 0.16);
+    }
+    @media (min-width: 740px) {
+      .venue-card {
+        grid-template-columns: 1fr 1.12fr;
+      }
+    }
+    .route-node {
+      position: absolute;
+      left: -2.65rem;
+      top: 20px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--champagne);
+      border: 2px solid rgba(26, 26, 46, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+    @media (max-width: 600px) {
+      .route-node { left: -2.15rem; }
+    }
+    .route-node::after {
+      content: "";
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(26, 26, 46, 0.25);
+      transition: background 0.35s ease;
+    }
+    .route-node.is-lit {
+      border-color: var(--dourado-deep);
+      box-shadow: 0 0 0 5px rgba(201, 169, 110, 0.22);
+    }
+    .route-node.is-lit::after { background: var(--dourado-deep); }
+    .venue-photo {
+      position: relative;
+      overflow: hidden;
+      background: var(--champagne-warm);
+      min-height: 220px;
+    }
+    .venue-photo img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      max-height: 310px;
+      object-fit: cover;
+      will-change: transform;
+      animation: kenBurnsSlow 18s ease-in-out infinite alternate;
+    }
+    .venue-row:nth-of-type(2) .venue-photo img {
+      animation-name: kenBurnsSlowAlt;
+      animation-duration: 21s;
+    }
+    @keyframes kenBurnsSlow {
+      0% { transform: scale(1.0) translate3d(0, 0, 0); }
+      100% { transform: scale(1.11) translate3d(-2%, -1.5%, 0); }
+    }
+    @keyframes kenBurnsSlowAlt {
+      0% { transform: scale(1.04) translate3d(-1.5%, 0, 0); }
+      100% { transform: scale(1.13) translate3d(1.5%, -1.2%, 0); }
+    }
+    .venue-card:hover .venue-photo img {
+      animation-play-state: paused;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .venue-photo img { animation: none; }
+    }
+    .venue-body {
+      padding: clamp(1.35rem, 3vw, 2.1rem);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.55rem;
+    }
+    .stop-time {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: var(--dourado-deep);
+      line-height: 1;
+    }
+    .stop-name {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(1.5rem, 2.6vw, 2rem);
+      font-weight: 600;
+      color: var(--vinho);
+      line-height: 1.12;
+    }
+    .stop-addr {
+      font-size: 0.86rem;
+      color: var(--muted);
+      line-height: 1.62;
+    }
+    .stop-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.55rem;
+      margin-top: 0.65rem;
+    }
+
+    /* Scene 5: Countdown & Dress Code */
+    .countdown-panel {
+      max-width: 780px;
+      margin: 0 auto;
+      text-align: center;
+      padding: clamp(2rem, 5vw, 3.2rem);
+      border-radius: 1.85rem;
+      background: var(--surface);
+      border: 1px solid var(--border-gold);
+      box-shadow: var(--shadow-card);
+    }
+    .countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: clamp(0.6rem, 2vw, 1.15rem);
+      margin: 2rem 0 1.75rem;
+    }
+    @media (max-width: 520px) {
+      .countdown-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .cd-cell {
+      padding: 1.1rem 0.5rem;
+      border-radius: 1.1rem;
+      background: var(--champagne);
+      border: 1px solid var(--border-soft);
+    }
+    .cd-num {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(2.15rem, 5vw, 3.25rem);
+      font-weight: 600;
+      color: var(--vinho);
+      line-height: 1;
+    }
+    .cd-label {
+      margin-top: 0.45rem;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--dourado-deep);
+    }
+    .info-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.85rem 2rem;
+      margin-top: 1.5rem;
+      padding-top: 1.4rem;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.86rem;
+      color: var(--vinho);
+      font-weight: 500;
+    }
+    .info-strip span { color: var(--muted); font-weight: 400; margin-right: 0.3rem; }
+
+    /* Scene 6: 3D Tilt Gift Showcase */
+    .gifts-head {
+      text-align: center;
+      max-width: 620px;
+      margin: 0 auto 2.5rem;
+    }
+    .gifts-head p { margin: 0.85rem auto 0; }
+    .gift-stage {
+      perspective: 1100px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 1.25rem;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+    .gift-card-3d {
+      position: relative;
+      padding: 1.85rem 1.55rem;
+      border-radius: 1.5rem;
+      background: linear-gradient(155deg, #ffffff 0%, #f7f3eb 100%);
+      border: 1px solid var(--border-gold);
+      transform-style: preserve-3d;
+      transition: transform 0.2s ease-out, border-color 0.3s ease, box-shadow 0.3s ease;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1.25rem;
+    }
+    .gift-card-3d:hover {
+      border-color: var(--dourado);
+      box-shadow: 0 32px 66px -22px rgba(26, 26, 46, 0.2), 0 8px 20px rgba(201, 169, 110, 0.16);
+    }
+    .gift-card-3d::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 28%), rgba(201, 169, 110, 0.22), transparent 62%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .gift-card-3d:hover::before { opacity: 1; }
+    .gift-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid var(--border-gold);
+      background: rgba(201, 169, 110, 0.12);
+      color: var(--vinho);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateZ(24px);
+    }
+    .gift-title {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.7rem;
+      font-weight: 600;
+      color: var(--vinho);
+      line-height: 1.15;
+      transform: translateZ(20px);
+    }
+    .gift-desc {
+      font-size: 0.85rem;
+      line-height: 1.62;
+      color: var(--muted);
+      margin-top: 0.45rem;
+      transform: translateZ(14px);
+    }
+    .gift-value {
+      font-size: 0.8rem;
+      color: var(--dourado-deep);
+      font-weight: 600;
+      transform: translateZ(16px);
+    }
+    .final-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.85rem;
+      margin-top: 2.5rem;
+    }
+
+    /* Interactive 3D Gift Box with QR Code / Pix */
+    .gift-box-showcase {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 0 auto 2.85rem;
+      max-width: 440px;
+      text-align: center;
+    }
+    .gbox-stage {
+      position: relative;
+      width: 240px;
+      height: 335px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      perspective: 1000px;
+      cursor: pointer;
+    }
+    .gbox-card {
+      position: absolute;
+      bottom: 24px;
+      width: 222px;
+      padding: 0.95rem 0.95rem 0.9rem;
+      border-radius: 1.15rem;
+      background: #fff;
+      border: 1.5px solid var(--dourado);
+      box-shadow: 0 28px 60px -18px rgba(26, 26, 46, 0.28);
+      text-align: center;
+      transform: translate3d(0, 26px, -20px) scale(0.76);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.72s var(--ease-cine) 0.12s, opacity 0.4s ease 0.12s;
+      z-index: 3;
+    }
+    .gbox-stage.is-open .gbox-card {
+      transform: translate3d(0, -108px, 60px) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 12;
+    }
+    .gbox-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 0.35rem;
+      margin-bottom: 0.55rem;
+    }
+    .gbox-tab {
+      font-size: 0.68rem;
+      font-weight: 600;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      border: 1px solid rgba(26, 26, 46, 0.14);
+      background: var(--champagne);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .gbox-tab.is-active {
+      background: var(--vinho);
+      color: #fff;
+      border-color: var(--vinho);
+    }
+    .gbox-qr {
+      width: 126px;
+      height: 126px;
+      margin: 0 auto 0.45rem;
+      border-radius: 0.75rem;
+      padding: 0.35rem;
+      background: #fff;
+      border: 1px solid var(--border-soft);
+      display: block;
+    }
+    .gbox-key {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--vinho);
+      margin-bottom: 0.45rem;
+    }
+    .gbox-base {
+      position: relative;
+      width: 184px;
+      height: 112px;
+      border-radius: 0.6rem;
+      background: linear-gradient(155deg, #d7b676 0%, #b48c47 58%, #967236 100%);
+      box-shadow: 0 28px 46px -14px rgba(26, 26, 46, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transform-style: preserve-3d;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.5s var(--ease-cine);
+    }
+    .gbox-stage:hover:not(.is-open) .gbox-base {
+      transform: translateY(-4px) rotateX(4deg);
+    }
+    .gbox-base::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 30px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #1a1a2e, #2f3150, #1a1a2e);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+    .gbox-lid {
+      position: absolute;
+      bottom: 100px;
+      width: 200px;
+      height: 36px;
+      border-radius: 0.5rem;
+      background: linear-gradient(155deg, #ebd2a2 0%, #c9a96e 60%, #aa8544 100%);
+      box-shadow: 0 14px 26px -10px rgba(26, 26, 46, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+      transform-origin: center top;
+      transform: translate3d(0, 0, 12px) rotateX(0deg);
+      transition: transform 0.72s var(--ease-cine);
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .gbox-lid::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 30px;
+      margin: 0 auto;
+      background: linear-gradient(90deg, #1a1a2e, #2f3150, #1a1a2e);
+    }
+    .gbox-bow {
+      position: relative;
+      top: -20px;
+      display: flex;
+      gap: 4px;
+      z-index: 5;
+    }
+    .gbox-bow span {
+      width: 26px;
+      height: 20px;
+      border: 5px solid #1a1a2e;
+      border-radius: 50% 50% 0 50%;
+      transform: rotate(-18deg);
+      background: transparent;
+      box-shadow: 0 2px 6px rgba(26, 26, 46, 0.25);
+    }
+    .gbox-bow span:last-child {
+      border-radius: 50% 50% 50% 0;
+      transform: rotate(18deg);
+    }
+    .gbox-stage.is-open .gbox-lid {
+      transform: translate3d(0, 2px, -26px) rotateX(132deg);
+      opacity: 0.9;
+    }
+    .gbox-cta-label {
+      margin-top: 0.9rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--dourado-deep);
+      letter-spacing: 0.06em;
+    }
+
+    /* Discreet Floating Violin Music Button */
+    .music-pill {
+      position: fixed;
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      z-index: 80;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.62rem 0.95rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-gold);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--vinho);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 30px -10px rgba(26, 26, 46, 0.24);
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-cine), border-color 0.25s ease, background 0.25s ease;
+    }
+    .music-pill:hover, .music-pill:focus-visible {
+      border-color: var(--dourado);
+      transform: translateY(-2px);
+      outline: none;
+    }
+    .music-pill.is-playing {
+      background: var(--vinho);
+      color: #fff;
+      border-color: var(--dourado);
+    }
+    .eq-bars {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 2px;
+      height: 12px;
+    }
+    .eq-bars i {
+      display: block;
+      width: 2.5px;
+      height: 5px;
+      border-radius: 2px;
+      background: currentColor;
+      transition: height 0.2s ease;
+    }
+    .music-pill.is-playing .eq-bars i:nth-child(1) { animation: eqBounce 0.9s ease-in-out infinite; }
+    .music-pill.is-playing .eq-bars i:nth-child(2) { animation: eqBounce 0.7s ease-in-out infinite 0.18s; }
+    .music-pill.is-playing .eq-bars i:nth-child(3) { animation: eqBounce 1.05s ease-in-out infinite 0.08s; }
+    @keyframes eqBounce {
+      0%, 100% { height: 4px; }
+      50% { height: 12px; }
+    }
+
+    /* Footer */
+    footer {
+      position: relative;
+      z-index: 10;
+      padding: 2.5rem 1.5rem max(2.5rem, env(safe-area-inset-bottom));
+      text-align: center;
+      border-top: 1px solid var(--border-soft);
+      color: var(--muted);
+      font-size: 0.8rem;
+      background: rgba(255, 255, 255, 0.72);
+    }
+    footer strong {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.35rem;
+      font-weight: 600;
+      color: var(--vinho);
+      display: block;
+      margin-bottom: 0.3rem;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      bottom: max(1.5rem, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translate3d(-50%, 16px, 0);
+      z-index: 90;
+      background: var(--vinho);
+      color: #fff;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.72rem 1.35rem;
+      border-radius: 999px;
+      border: 1px solid var(--dourado);
+      box-shadow: 0 14px 32px rgba(26, 26, 46, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s var(--ease-cine);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translate3d(-50%, 0, 0);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .scroll-cue-line, .loader-bar::after { animation: none; }
+      .cine-reveal { opacity: 1; transform: none; transition: none; }
+      .gift-card-3d { transform: none !important; }
+    }
+  </style>
+</head>
+
+<body>
+  <!-- Preloader -->
+  <div id="cinema-loader" aria-hidden="true">
+    <div class="loader-mono" style="font-weight:700; letter-spacing:0.05em;">B <span>&amp;</span> J</div>
+    <div class="loader-bar"></div>
+  </div>
+
+  <!-- Monogram floating INSIDE the real Three.js 3D gold ring -->
+  <div id="ring-portal" aria-hidden="true">
+    <div class="portal-mono">B <span>&amp;</span> J</div>
+    <div class="portal-divider"></div>
+    <div class="portal-date">06 · 02 · 2027</div>
+  </div>
+  <div class="portal-cue" id="portal-cue" aria-hidden="true">
+    <span>Role para entrar</span>
+    <div class="portal-cue-line"></div>
+  </div>
+
+  <!-- Golden confetti / petals canvas -->
+  <canvas id="confetti-canvas" aria-hidden="true"></canvas>
+
+  <!-- Diagonal golden lens flare sweep between chapters -->
+  <div id="flare-sweep" aria-hidden="true"></div>
+
+  <!-- Cinematic letterbox bars (activate during civil video screening) -->
+  <div class="letterbox-bar letterbox-bar--top" aria-hidden="true"></div>
+  <div class="letterbox-bar letterbox-bar--bottom" aria-hidden="true"></div>
+
+  <!-- Top scroll progress -->
+  <div class="progress-rail" id="progress-rail" aria-hidden="true"></div>
+
+  <!-- Fixed 3D WebGL stage -->
+  <canvas id="stage-3d" aria-hidden="true"></canvas>
+
+  <!-- Two independent 3D Pixar-style figurines (Jefferson & Beatriz) -->
+  <div id="couple-3d-stage" aria-hidden="true">
+    <img src="./img/boneco-jefferson.jpg" id="jeff-3d-img" class="solo-figurine" alt="Boneco 3D de Jefferson" loading="eager" />
+    <img src="./img/boneca-beatriz.jpg" id="bia-3d-img" class="solo-figurine" alt="Boneca 3D de Beatriz" loading="eager" />
+  </div>
+
+  <!-- Soft radial wash -->
+  <div class="stage-wash" aria-hidden="true"></div>
+
+  <!-- Paper grain -->
+  <div class="paper-grain" aria-hidden="true"></div>
+
+  <!-- WebGL fallback -->
+  <div class="ring-fallback" id="ring-fallback" aria-hidden="true">
+    <svg viewBox="0 0 240 240" fill="none">
+      <circle cx="96" cy="120" r="56" stroke="#c9a96e" stroke-width="11" />
+      <circle cx="144" cy="120" r="56" stroke="#b59254" stroke-width="11" />
+    </svg>
+  </div>
+
+  <!-- Floating header -->
+  <header class="cinema-nav">
+    <a href="#cena-abertura" class="nav-brand">J <span>&amp;</span> B</a>
+    <nav class="nav-actions" aria-label="Navegação principal">
+      <a href="./index.html" class="nav-link">Convite clássico</a>
+      <a href="./gifts.html" class="nav-link nav-link--primary">Presentes</a>
+    </nav>
+  </header>
+
+  <!-- Chapter dots (desktop) -->
+  <aside class="chapter-dots" aria-label="Capítulos da página">
+    <button class="chapter-dot is-active" data-target="#cena-abertura" aria-label="Abertura"></button>
+    <button class="chapter-dot" data-target="#cena-alianca" aria-label="As Alianças"></button>
+    <button class="chapter-dot" data-target="#cena-historia" aria-label="Nosso Civil"></button>
+    <button class="chapter-dot" data-target="#cena-rota" aria-label="Rota e Locais"></button>
+    <button class="chapter-dot" data-target="#cena-contagem" aria-label="Contagem Regressiva"></button>
+    <button class="chapter-dot" data-target="#cena-presentes" aria-label="Presentes"></button>
+  </aside>
+
+  <main>
+    <!-- Scroll spacer that expands the gold ring portal as you scroll down -->
+    <div id="cena-portal-spacer" aria-hidden="true"></div>
+
+    <!-- 1. ABERTURA -->
+    <section id="cena-abertura" class="scene" aria-label="Abertura">
+      <div class="hero-top cine-reveal in-view">
+        <p class="date-line">06 de fevereiro de 2027 · 08h00</p>
+        <h1 class="hero-title" style="margin-top: 0.7rem;">
+          Jefferson<span class="hero-amp">&amp;</span>Beatriz
+        </h1>
+      </div>
+
+      <div class="hero-bottom cine-reveal in-view delay-1">
+        <p class="chapter-sub" style="text-align: center; max-width: 44ch;">
+          Cascavel, Paraná — uma manhã para guardar para sempre. Role a página para acompanhar cada capítulo.
+        </p>
+        <div class="scroll-cue" aria-hidden="true">
+          <span>Role para começar</span>
+          <div class="scroll-cue-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ALIANÇA CAINDO E VOLTANDO + REVELAÇÃO DE FOTO (GPU-only) -->
+    <section id="cena-alianca" aria-label="O símbolo da aliança">
+      <div class="sticky-stage">
+        <div class="photo-reveal-card" id="photo-reveal-card">
+          <img src="./img/galeria/civil/full/30.jpg" id="photo-reveal-img" alt="Mãos de Jefferson e Beatriz com as alianças no casamento civil" loading="eager" />
+          <div class="photo-reveal-scrim"></div>
+          <div class="photo-reveal-copy">
+            <p class="eyebrow">O começo do próximo capítulo</p>
+            <h2>Duas vidas, uma mesma promessa</h2>
+            <p>
+              Antes do altar, as alianças já contam a história de cada passo que demos até aqui — e do caminho que vamos celebrar juntos.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. HISTÓRIA — CARROSSEL 3D DAS FOTOS DO CIVIL -->
+    <section id="cena-historia" class="scene" aria-label="Nossos momentos do civil">
+      <div class="scene-inner story-carousel-wrap">
+        <div class="story-head-center cine-reveal">
+          <p class="eyebrow">Nosso primeiro “sim”</p>
+          <h2 class="chapter-title">Do civil até a bênção no altar</h2>
+          <p class="chapter-sub">
+            Arraste com o dedo ou use as setas para girar nossas fotos do casamento civil em 3D.
+          </p>
+        </div>
+
+        <div class="carousel-3d-viewport cine-reveal delay-1" id="carousel-3d-viewport" aria-label="Carrossel 3D de fotos do casamento civil">
+          <div class="carousel-3d-ring" id="carousel-3d-ring">
+            <figure class="c3d-slide">
+              <img src="./img/galeria/civil/full/01.jpg" alt="Jefferson e Beatriz no casamento civil" loading="lazy" />
+              <figcaption>O começo do nosso lar</figcaption>
+            </figure>
+            <figure class="c3d-slide">
+              <img src="./img/galeria/civil/full/10.jpg" alt="Jefferson e Beatriz abraçados no casamento civil" loading="lazy" />
+              <figcaption>Nosso primeiro abraço como casados</figcaption>
+            </figure>
+            <figure class="c3d-slide">
+              <img src="./img/galeria/civil/full/30.jpg" alt="Mãos com as alianças do casamento civil" loading="lazy" />
+              <figcaption>As alianças que selam tudo</figcaption>
+            </figure>
+            <figure class="c3d-slide">
+              <img src="./img/galeria/civil/full/39.jpg" alt="Jefferson assinando o registro do casamento civil" loading="lazy" />
+              <figcaption>A assinatura que mudou tudo</figcaption>
+            </figure>
+            <figure class="c3d-slide">
+              <img src="./img/galeria/civil/full/63.jpg" alt="Jefferson e Beatriz com a certidão do civil" loading="lazy" />
+              <figcaption>Oficialmente marido e mulher</figcaption>
+            </figure>
+            <figure class="c3d-slide">
+              <img src="./img/galeria/civil/full/83.jpg" alt="Jefferson e Beatriz na sala do casamento civil" loading="lazy" />
+              <figcaption>Agora falta celebrar com vocês</figcaption>
+            </figure>
+          </div>
+        </div>
+
+        <div class="carousel-controls cine-reveal delay-2">
+          <button type="button" class="c-arrow" id="c3d-prev" aria-label="Foto anterior">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="c-dots" id="c3d-dots" aria-label="Selecionar foto"></div>
+          <span class="c-counter" id="c3d-counter">1 / 6</span>
+          <button type="button" class="c-arrow" id="c3d-next" aria-label="Próxima foto">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button type="button" class="c-arrow" id="c3d-pause" aria-pressed="false" aria-label="Pausar giro automático" title="Pausar giro">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="c3d-pause-icon"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>
+          </button>
+          <a href="./galeria.html" class="btn-outline" style="margin-left: 0.3rem;">Ver galeria completa</a>
+        </div>
+
+        <!-- Moldura cinematográfica estilo sala de cinema para o reel do civil -->
+        <div class="cinema-screening cine-reveal delay-2" id="cinema-screening">
+          <div class="cinema-screen-inner">
+            <video id="civil-reel-video" src="./img/galeria/casamento-civil-reel.mp4" poster="./img/galeria/civil/full/10.jpg" controls playsinline preload="metadata" aria-label="Vídeo do casamento civil de Jefferson e Beatriz"></video>
+          </div>
+          <div class="cinema-screen-meta">
+            <strong>Nosso civil em movimento</strong>
+            <button type="button" class="resume-music-btn" id="resume-music-btn">Voltar música</button>
+            <span id="video-meta-hint">Aperte o play para assistir com som</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ROTA COM FOTOS REAIS DOS DOIS LOCAIS -->
+    <section id="cena-rota" class="scene" aria-label="Rota da cerimônia ao almoço">
+      <div class="scene-inner">
+        <div class="route-head cine-reveal">
+          <p class="eyebrow">O percurso do grande dia</p>
+          <h2 class="chapter-title">Da capela direto para o almoço</h2>
+          <p class="chapter-sub">
+            Começamos pontualmente às 08h na cerimônia religiosa. Conforme você rola, o trajeto leva você da Capela até o Recanto Família Souza.
+          </p>
+        </div>
+
+        <!-- Mapa REAL de Cascavel (Leaflet + OpenStreetMap/OSRM) com carro de noivos guiado pelo scroll -->
+        <div class="route-map-card cine-reveal" id="route-map-card">
+          <span class="route-map-badge" id="route-map-badge">Rota real · Cascavel, PR · 14,9 km (~19 min)</span>
+          <div id="real-cascavel-map" role="region" aria-label="Mapa real da rota da Capela São Maximiliano Maria Kolbe até o Recanto Família Souza em Cascavel"></div>
+          <button type="button" class="map-replay-btn" id="map-replay-btn" aria-label="Rever trajeto completo do carro">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            Rever trajeto
+          </button>
+          <div class="map-arrival-pill" id="map-arrival-pill" aria-live="polite">Chegamos ao almoço · Recanto Família Souza</div>
+        </div>
+
+        <div class="route-shell" id="route-shell">
+          <div class="route-rail-bg" aria-hidden="true"></div>
+          <div class="route-rail-fill" id="route-rail-fill" aria-hidden="true"></div>
+
+          <!-- Local 1: Capela -->
+          <div class="venue-row cine-reveal">
+            <span class="route-node is-lit" aria-hidden="true"></span>
+            <article class="venue-card" data-tilt-soft>
+              <div class="venue-photo">
+                <img src="./img/locais/capela.jpg" alt="Interior da Capela São Maximiliano Maria Kolbe em Cascavel" loading="lazy" style="object-position: center 36%;" />
+              </div>
+              <div class="venue-body">
+                <div class="stop-time">08h00 · Cerimônia</div>
+                <h3 class="stop-name">Capela São Maximiliano Maria Kolbe</h3>
+                <p class="stop-addr">
+                  R. Frei Maximiliano Kolbe, 970 — Pioneiros Catarinenses, Cascavel, PR.<br />
+                  Pedimos chegada com antecedência: a celebração começa pontualmente.
+                </p>
+                <div class="stop-buttons">
+                  <a href="https://www.google.com/maps/search/?api=1&query=Capela+S%C3%A3o+Maximiliano+Maria+Kolbe+Cascavel+PR" target="_blank" rel="noopener noreferrer" class="btn-primary">
+                    Google Maps
+                  </a>
+                  <a href="https://www.waze.com/ul?q=Capela+S%C3%A3o+Maximiliano+Maria+Kolbe+Cascavel+PR" target="_blank" rel="noopener noreferrer" class="btn-outline">
+                    Waze
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- Local 2: Recanto Família Souza -->
+          <div class="venue-row cine-reveal delay-1">
+            <span class="route-node" id="route-node-end" aria-hidden="true"></span>
+            <article class="venue-card" data-tilt-soft>
+              <div class="venue-photo">
+                <img src="./img/locais/recanto.jpg" alt="Espaço ao ar livre do Recanto Família Souza em Cascavel" loading="lazy" style="object-position: center 45%;" />
+              </div>
+              <div class="venue-body">
+                <div class="stop-time">Após a cerimônia · Almoço</div>
+                <h3 class="stop-name">Recanto Família Souza</h3>
+                <p class="stop-addr">
+                  Recepção e almoço de comemoração em meio ao verde, com família e amigos para celebrar essa nova etapa.
+                </p>
+                <div class="stop-buttons">
+                  <a href="https://www.google.com/maps/place/Recanto+fam%C3%ADlia+Souza/@-24.9901337,-53.3841632,21z/data=!4m6!3m5!1s0x94f22b007b9858c1:0xfe73550f2821de27!8m2!3d-24.9901396!4d-53.383884!16s%2Fg%2F11zj2_24tb" target="_blank" rel="noopener noreferrer" class="btn-primary">
+                    Abrir no mapa
+                  </a>
+                </div>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. CONTAGEM REGRESSIVA -->
+    <section id="cena-contagem" class="scene" aria-label="Contagem regressiva">
+      <div class="scene-inner">
+        <div class="countdown-panel cine-reveal" data-tilt-soft>
+          <p class="eyebrow" id="cd-eyebrow">Falta pouco para o grande dia</p>
+          <h2 class="chapter-title" id="cd-title">Contando cada instante</h2>
+
+          <div class="countdown-grid" role="timer" aria-live="polite">
+            <div class="cd-cell">
+              <div class="cd-num" id="cd-days">--</div>
+              <div class="cd-label">Dias</div>
+            </div>
+            <div class="cd-cell">
+              <div class="cd-num" id="cd-hours">--</div>
+              <div class="cd-label">Horas</div>
+            </div>
+            <div class="cd-cell">
+              <div class="cd-num" id="cd-mins">--</div>
+              <div class="cd-label">Minutos</div>
+            </div>
+            <div class="cd-cell">
+              <div class="cd-num" id="cd-secs">--</div>
+              <div class="cd-label">Segundos</div>
+            </div>
+          </div>
+
+          <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem;">
+            <button type="button" class="btn-primary" onclick="addCinemaGoogleCalendar()">
+              Salvar no Google Agenda
+            </button>
+            <button type="button" class="btn-outline" onclick="downloadCinemaICS()">
+              Baixar convite (.ics)
+            </button>
+          </div>
+
+          <div class="info-strip">
+            <div><span>Traje:</span>Social / Livre</div>
+            <div><span>Destaque:</span>Sem roupas brancas</div>
+            <div><span>Cidade:</span>Cascavel — PR</div>
+          </div>
+          <div class="weather-tip">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#96743d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+            Manhã de verão em Cascavel · média de 20°C–24°C às 08h (tecidos leves recomendados)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. PRESENTES COM INTERAÇÃO 3D -->
+    <section id="cena-presentes" class="scene" aria-label="Lista de presentes">
+      <div class="scene-inner">
+        <div class="gifts-head cine-reveal">
+          <p class="eyebrow">Um carinho opcional</p>
+          <h2 class="chapter-title">Sua presença é o maior presente</h2>
+          <p class="chapter-sub">
+            Toque na caixinha dourada abaixo para abrir e ver o QR Code Pix — ou abra a lista completa de presentes.
+          </p>
+        </div>
+
+        <!-- Caixa de presente 3D interativa -->
+        <div class="gift-box-showcase cine-reveal delay-1">
+          <div class="gbox-stage" id="gift-box-3d" role="button" tabindex="0" aria-expanded="false" aria-label="Abrir caixa de presente 3D para ver o QR Code Pix">
+            <div class="gbox-card" onclick="event.stopPropagation()">
+              <div class="gbox-tabs">
+                <button type="button" class="gbox-tab is-active" data-pix-idx="0" onclick="selectGiftPix(0)">Beatriz</button>
+                <button type="button" class="gbox-tab" data-pix-idx="1" onclick="selectGiftPix(1)">Jefferson</button>
+              </div>
+              <img id="gbox-qr-img" class="gbox-qr" src="" alt="QR Code Pix" loading="lazy" width="126" height="126" />
+              <div class="gbox-key" id="gbox-key-label">(45) 99837-8691</div>
+              <button type="button" class="btn-primary" style="width: 100%; padding: 0.55rem 0.9rem; font-size: 0.72rem;" onclick="copyCurrentGiftPix()">
+                Copiar chave Pix
+              </button>
+            </div>
+            <div class="gbox-lid" aria-hidden="true">
+              <div class="gbox-bow"><span></span><span></span></div>
+            </div>
+            <div class="gbox-base" aria-hidden="true"></div>
+          </div>
+          <p class="gbox-cta-label" id="gbox-cta-label">Toque na caixa para abrir</p>
+        </div>
+
+        <div class="gift-stage cine-reveal delay-1">
+          <article class="gift-card-3d" data-tilt>
+            <div>
+              <div class="gift-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>
+              </div>
+              <h3 class="gift-title" style="margin-top: 1.1rem;">Nosso novo lar</h3>
+              <p class="gift-desc">Contribua com os detalhes da casa que estamos montando com tanto amor.</p>
+            </div>
+            <div>
+              <div class="gift-value" style="margin-bottom: 0.85rem;">Qualquer valor ou item da lista</div>
+              <a href="./gifts.html" class="btn-primary" style="width: 100%;">Ver lista de presentes</a>
+            </div>
+          </article>
+
+          <article class="gift-card-3d" data-tilt>
+            <div>
+              <div class="gift-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>
+              </div>
+              <h3 class="gift-title" style="margin-top: 1.1rem;">Lua de mel</h3>
+              <p class="gift-desc">Ajude a tornar nossa primeira viagem como casados ainda mais inesquecível.</p>
+            </div>
+            <div>
+              <div class="gift-value" style="margin-bottom: 0.85rem;">Pix direto e sem taxas</div>
+              <button type="button" class="btn-outline" style="width: 100%;" onclick="copyCouplePix(0)">Copiar Pix de Beatriz</button>
+            </div>
+          </article>
+
+          <article class="gift-card-3d" data-tilt>
+            <div>
+              <div class="gift-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <h3 class="gift-title" style="margin-top: 1.1rem;">Mural de recados</h3>
+              <p class="gift-desc">Deixe uma mensagem especial para lermos antes e depois do grande dia.</p>
+            </div>
+            <div>
+              <div class="gift-value" style="margin-bottom: 0.85rem;">Ou envie pelo Pix</div>
+              <div style="display: grid; gap: 0.5rem;">
+                <button type="button" class="btn-outline" style="width: 100%;" onclick="copyCouplePix(1)">Copiar Pix de Jefferson</button>
+                <a href="./gifts.html#mural-section" class="btn-outline" style="width: 100%;">Escrever no mural</a>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <div class="final-actions cine-reveal delay-2">
+          <a href="./gifts.html" class="btn-primary">Abrir página completa de presentes</a>
+          <a href="./index.html" class="btn-outline">Voltar ao convite clássico</a>
+        </div>
+      </div>
+    </section>
+    <!-- 6b. MURAL DE RECADOS FLUTUANTE (Supabase real) -->
+    <section id="cena-mural" class="scene" style="min-height: auto; padding-top: 3rem; padding-bottom: 4.5rem;" aria-label="Mural de recados dos convidados">
+      <div class="scene-inner">
+        <div class="gifts-head cine-reveal">
+          <p class="eyebrow">Mural de afeto</p>
+          <h2 class="chapter-title">Recados de quem torce por nós</h2>
+          <p class="chapter-sub" id="mural-sub">Carregando mensagens dos convidados...</p>
+        </div>
+        <div class="mural-grid" id="cinema-mural-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <strong>Jefferson &amp; Beatriz</strong>
+    <div>06 de fevereiro de 2027 · Capela São Maximiliano Maria Kolbe · Recanto Família Souza</div>
+    <button type="button" class="replay-btn" id="replay-opening-btn">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+      Rever abertura
+    </button>
+  </footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Trilha sonora opcional (violino suave) -->
+  <audio id="violin-audio" src="./audio/love-story-violin.mp3" loop preload="none"></audio>
+  <button type="button" class="music-pill" id="music-toggle" aria-pressed="false" aria-label="Ativar trilha sonora de violino suave">
+    <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+    <span id="music-label">Som</span>
+  </button>
+
+  <script src="./js/config.js"></script>
+  <script src="./js/cascavel-route.js"></script>
+  <script src="./vendor/leaflet/leaflet.js"></script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    window.THREE = THREE;
+    window.GLTFLoader = GLTFLoader;
+    window.dispatchEvent(new CustomEvent('three-ready'));
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const clamp = (v, min, max) => (v < min ? min : v > max ? max : v);
+      const smoothstep = (e0, e1, x) => {
+        const t = clamp((x - e0) / (e1 - e0), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+
+      // ============================================================
+      // 1. Toast, Pix & Calendar
+      // ============================================================
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+      }
+
+      window.copyCouplePix = function (idx) {
+        const keys = (window.WEDDING_CONFIG && Array.isArray(window.WEDDING_CONFIG.pixKeys))
+          ? window.WEDDING_CONFIG.pixKeys
+          : [
+              { name: 'Beatriz', key: '45998378691', formatted: '(45) 99837-8691' },
+              { name: 'Jefferson', key: '44999277915', formatted: '(44) 99927-7915' },
+            ];
+        const chosen = keys[idx] || keys[0];
+        if (!chosen || !chosen.key) {
+          window.location.href = './gifts.html';
+          return;
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(chosen.key)
+            .then(() => showToast('Pix de ' + chosen.name + ' copiado: ' + chosen.formatted))
+            .catch(() => showToast('Chave Pix (' + chosen.name + '): ' + chosen.key));
+        } else {
+          showToast('Chave Pix (' + chosen.name + '): ' + chosen.key);
+        }
+      };
+
+      window.addCinemaGoogleCalendar = function () {
+        const url = 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+          '&text=' + encodeURIComponent('Casamento de Jefferson & Beatriz') +
+          '&dates=20270206T110000Z/20270206T123000Z' +
+          '&location=' + encodeURIComponent('Capela São Maximiliano Maria Kolbe, R. Frei Maximiliano kolbe, 970 - Cascavel - PR') +
+          '&details=' + encodeURIComponent('Cerimônia às 08h00 (pontualmente), seguida de almoço no Recanto Família Souza.');
+        window.open(url, '_blank', 'noopener,noreferrer');
+      };
+
+      window.downloadCinemaICS = function () {
+        const ics = [
+          'BEGIN:VCALENDAR',
+          'VERSION:2.0',
+          'PRODID:-//Casamento Jefferson e Beatriz//PT-BR',
+          'BEGIN:VEVENT',
+          'UID:' + Date.now() + '@casamento-cinema',
+          'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
+          'DTSTART:20270206T110000Z',
+          'DTEND:20270206T123000Z',
+          'SUMMARY:Casamento de Jefferson & Beatriz',
+          'DESCRIPTION:Cerimônia às 08h00 (pontualmente), seguida de almoço no Recanto Família Souza.',
+          'LOCATION:Capela São Maximiliano Maria Kolbe, Cascavel - PR',
+          'END:VEVENT',
+          'END:VCALENDAR'
+        ].join('\r\n');
+        const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'casamento-jefferson-beatriz.ics';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        showToast('Arquivo .ics baixado!');
+      };
+
+      // ============================================================
+      // 1b. Interactive 3D Gift Box (QR Code + Pix)
+      // ============================================================
+      const pixList = (window.WEDDING_CONFIG && Array.isArray(window.WEDDING_CONFIG.pixKeys))
+        ? window.WEDDING_CONFIG.pixKeys
+        : [
+            { name: 'Beatriz', key: '45998378691', formatted: '(45) 99837-8691' },
+            { name: 'Jefferson', key: '44999277915', formatted: '(44) 99927-7915' },
+          ];
+      let currentGiftPixIdx = 0;
+      const gboxStage = document.getElementById('gift-box-3d');
+      const gboxQrImg = document.getElementById('gbox-qr-img');
+      const gboxKeyLabel = document.getElementById('gbox-key-label');
+      const gboxCtaLabel = document.getElementById('gbox-cta-label');
+
+      window.selectGiftPix = function (idx) {
+        currentGiftPixIdx = idx;
+        const chosen = pixList[idx] || pixList[0];
+        if (!chosen) return;
+        document.querySelectorAll('.gbox-tab').forEach((tab, i) => {
+          tab.classList.toggle('is-active', i === idx);
+        });
+        if (gboxQrImg) {
+          gboxQrImg.src = 'https://quickchart.io/qr?size=220&margin=1&text=' + encodeURIComponent(chosen.key);
+          gboxQrImg.alt = 'QR Code Pix de ' + chosen.name;
+        }
+        if (gboxKeyLabel) {
+          gboxKeyLabel.textContent = chosen.name + ' · ' + (chosen.formatted || chosen.key);
+        }
+      };
+
+      window.copyCurrentGiftPix = function () {
+        window.copyCouplePix(currentGiftPixIdx);
+      };
+
+      if (gboxStage) {
+        function toggleGiftBox() {
+          const isOpen = gboxStage.classList.toggle('is-open');
+          gboxStage.setAttribute('aria-expanded', String(isOpen));
+          if (gboxCtaLabel) {
+            gboxCtaLabel.textContent = isOpen ? 'Toque na caixa para fechar' : 'Toque na caixa para abrir';
+          }
+          if (isOpen) {
+            const rect = gboxStage.getBoundingClientRect();
+            launchGoldenConfetti(rect.left + rect.width * 0.5, rect.top + rect.height * 0.55);
+            if (gboxQrImg && !gboxQrImg.getAttribute('src')) {
+              window.selectGiftPix(currentGiftPixIdx);
+            }
+          }
+        }
+        gboxStage.addEventListener('click', toggleGiftBox);
+        gboxStage.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleGiftBox();
+          }
+        });
+      }
+
+      // ============================================================
+      // 1c. Discreet Violin Soundtrack Toggle (fade in/out)
+      // ============================================================
+      const violinAudio = document.getElementById('violin-audio');
+      const musicToggle = document.getElementById('music-toggle');
+      const musicLabel = document.getElementById('music-label');
+      let musicFadeTimer = null;
+
+      function fadeAudioTo(targetVol, done) {
+        if (!violinAudio) return;
+        clearInterval(musicFadeTimer);
+        const step = targetVol > violinAudio.volume ? 0.04 : -0.05;
+        musicFadeTimer = setInterval(() => {
+          const next = clamp(violinAudio.volume + step, 0, 1);
+          violinAudio.volume = next;
+          if ((step > 0 && next >= targetVol) || (step < 0 && next <= targetVol)) {
+            violinAudio.volume = targetVol;
+            clearInterval(musicFadeTimer);
+            if (done) done();
+          }
+        }, 45);
+      }
+
+      if (violinAudio && musicToggle) {
+        violinAudio.volume = 0;
+        musicToggle.addEventListener('click', () => {
+          if (violinAudio.paused) {
+            violinAudio.play().then(() => {
+              musicToggle.classList.add('is-playing');
+              musicToggle.setAttribute('aria-pressed', 'true');
+              if (musicLabel) musicLabel.textContent = 'Violino';
+              fadeAudioTo(0.45);
+            }).catch(() => {
+              showToast('Toque novamente para ativar o som.');
+            });
+          } else {
+            musicToggle.classList.remove('is-playing');
+            musicToggle.setAttribute('aria-pressed', 'false');
+            if (musicLabel) musicLabel.textContent = 'Som';
+            fadeAudioTo(0, () => violinAudio.pause());
+          }
+        });
+      }
+
+      // ============================================================
+      // 1d. Interactive 3D Cylindrical Photo Carousel
+      // ============================================================
+      const cViewport = document.getElementById('carousel-3d-viewport');
+      const cRing = document.getElementById('carousel-3d-ring');
+      const cSlides = cRing ? Array.from(cRing.querySelectorAll('.c3d-slide')) : [];
+      const cPrev = document.getElementById('c3d-prev');
+      const cNext = document.getElementById('c3d-next');
+      let cAngle = 0;
+      let cTargetAngle = 0;
+      let cDragging = false;
+      let cStartX = 0;
+      let cStartAngle = 0;
+      const cStep = cSlides.length ? 360 / cSlides.length : 60;
+
+      // Subtle synthesized paper-opening sound (Web Audio API, zero external file)
+      function playPaperRustle() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const actx = new AudioCtx();
+          const duration = 0.42;
+          const bufferSize = Math.floor(actx.sampleRate * duration);
+          const buffer = actx.createBuffer(1, bufferSize, actx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            const env = Math.sin((i / bufferSize) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env * 0.22;
+          }
+          const noise = actx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = actx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(1600, actx.currentTime);
+          filter.frequency.exponentialRampToValueAtTime(3200, actx.currentTime + duration);
+          filter.Q.value = 1.4;
+          const gain = actx.createGain();
+          gain.gain.setValueAtTime(0.28, actx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.01, actx.currentTime + duration);
+          noise.connect(filter).connect(gain).connect(actx.destination);
+          noise.start();
+        } catch (err) {}
+      }
+
+      const cDotsWrap = document.getElementById('c3d-dots');
+      const cCounter = document.getElementById('c3d-counter');
+      const cPauseBtn = document.getElementById('c3d-pause');
+      let cPaused = false;
+      let lastFrontIdx = -1;
+
+      if (cDotsWrap && cSlides.length) {
+        cSlides.forEach((_, i) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = 'c-dot' + (i === 0 ? ' is-active' : '');
+          dot.setAttribute('aria-label', 'Ir para foto ' + (i + 1));
+          dot.addEventListener('click', () => {
+            cTargetAngle = -i * cStep;
+          });
+          cDotsWrap.appendChild(dot);
+        });
+      }
+      if (cPauseBtn) {
+        cPauseBtn.addEventListener('click', () => {
+          cPaused = !cPaused;
+          cPauseBtn.setAttribute('aria-pressed', String(cPaused));
+          cPauseBtn.setAttribute('title', cPaused ? 'Retomar giro' : 'Pausar giro');
+        });
+      }
+
+      function updateCarouselDepthFocus() {
+        if (!cSlides.length) return;
+        const norm = ((-cAngle % 360) + 360) % 360;
+        const frontIdx = Math.round(norm / cStep) % cSlides.length;
+        if (frontIdx !== lastFrontIdx) {
+          lastFrontIdx = frontIdx;
+          cSlides.forEach((s, i) => {
+            const isFront = i === frontIdx;
+            s.classList.toggle('is-front', isFront);
+            s.classList.toggle('is-side', !isFront);
+          });
+          if (cDotsWrap) {
+            cDotsWrap.querySelectorAll('.c-dot').forEach((d, i) => {
+              d.classList.toggle('is-active', i === frontIdx);
+            });
+          }
+          if (cCounter) {
+            cCounter.textContent = (frontIdx + 1) + ' / ' + cSlides.length;
+          }
+        }
+      }
+      updateCarouselDepthFocus();
+
+      function layoutCarousel3D() {
+        if (!cRing || !cSlides.length) return;
+        const w = cRing.offsetWidth || 240;
+        const radius = Math.round((w / 2) / Math.tan(Math.PI / cSlides.length)) + (window.innerWidth < 640 ? 28 : 54);
+        cSlides.forEach((slide, i) => {
+          slide.style.transform = 'rotateY(' + (i * cStep) + 'deg) translateZ(' + radius + 'px)';
+        });
+      }
+      layoutCarousel3D();
+      window.addEventListener('resize', layoutCarousel3D);
+
+      if (cPrev) cPrev.addEventListener('click', () => { cTargetAngle += cStep; });
+      if (cNext) cNext.addEventListener('click', () => { cTargetAngle -= cStep; });
+
+      if (cViewport) {
+        cViewport.addEventListener('pointerdown', (e) => {
+          cDragging = true;
+          cStartX = e.clientX;
+          cStartAngle = cTargetAngle;
+          cViewport.setPointerCapture(e.pointerId);
+        });
+        cViewport.addEventListener('pointermove', (e) => {
+          if (!cDragging) return;
+          const dx = e.clientX - cStartX;
+          cTargetAngle = cStartAngle + dx * 0.34;
+        });
+        const endDrag = () => {
+          if (!cDragging) return;
+          cDragging = false;
+          cTargetAngle = Math.round(cTargetAngle / cStep) * cStep;
+        };
+        cViewport.addEventListener('pointerup', endDrag);
+        cViewport.addEventListener('pointercancel', endDrag);
+      }
+
+      // ============================================================
+      // 1e. Scroll-Expanding Gold Ring Portal References
+      // ============================================================
+      const ringPortal = document.getElementById('ring-portal');
+      const portalRingOuter = document.getElementById('portal-ring-outer');
+      const portalRingInner = document.getElementById('portal-ring-inner');
+      const portalCue = document.getElementById('portal-cue');
+      const coupleStageEl = document.getElementById('couple-3d-stage');
+      const jeffImgEl = document.getElementById('jeff-3d-img');
+      const biaImgEl = document.getElementById('bia-3d-img');
+      const portalSpacer = document.getElementById('cena-portal-spacer');
+      let envelopeOpened = true;
+
+      // ============================================================
+      // 1f. Golden Confetti / Petals Burst Canvas
+      // ============================================================
+      const confettiCanvas = document.getElementById('confetti-canvas');
+      const confettiCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+      let confettiParticles = [];
+      let confettiRAF = null;
+
+      function launchGoldenConfetti(originX, originY) {
+        if (reducedMotion) return;
+        // Prefer rich physics canvas-confetti library when available
+        if (typeof window.confetti === 'function') {
+          window.confetti({
+            particleCount: 70,
+            spread: 68,
+            origin: {
+              x: clamp(originX / Math.max(1, window.innerWidth), 0.1, 0.9),
+              y: clamp(originY / Math.max(1, window.innerHeight), 0.1, 0.9)
+            },
+            colors: ['#c9a96e', '#e2c997', '#f5e8cc', '#1a1a2e', '#d9b56c'],
+            ticks: 180,
+            gravity: 0.85,
+            scalar: 0.95
+          });
+          return;
+        }
+        if (!confettiCanvas || !confettiCtx) return;
+        confettiCanvas.width = window.innerWidth;
+        confettiCanvas.height = window.innerHeight;
+        const colors = ['#c9a96e', '#e2c997', '#f5e8cc', '#1a1a2e', '#d9b56c'];
+        for (let i = 0; i < 65; i++) {
+          const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+          const speed = 4 + Math.random() * 8.5;
+          confettiParticles.push({
+            x: originX,
+            y: originY,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed - 2.2,
+            size: 5 + Math.random() * 6,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.24,
+            color: colors[i % colors.length],
+            alpha: 1
+          });
+        }
+        if (!confettiRAF) {
+          function drawConfetti() {
+            confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            confettiParticles = confettiParticles.filter((p) => p.alpha > 0.03 && p.y < confettiCanvas.height + 40);
+            for (let i = 0; i < confettiParticles.length; i++) {
+              const p = confettiParticles[i];
+              p.vy += 0.16;
+              p.vx *= 0.99;
+              p.x += p.vx;
+              p.y += p.vy;
+              p.rot += p.vrot;
+              p.alpha -= 0.0085;
+              confettiCtx.save();
+              confettiCtx.globalAlpha = Math.max(0, p.alpha);
+              confettiCtx.translate(p.x, p.y);
+              confettiCtx.rotate(p.rot);
+              confettiCtx.fillStyle = p.color;
+              confettiCtx.beginPath();
+              confettiCtx.ellipse(0, 0, p.size, p.size * 0.45, 0, 0, Math.PI * 2);
+              confettiCtx.fill();
+              confettiCtx.restore();
+            }
+            if (confettiParticles.length > 0) {
+              confettiRAF = requestAnimationFrame(drawConfetti);
+            } else {
+              confettiRAF = null;
+              confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+          }
+          confettiRAF = requestAnimationFrame(drawConfetti);
+        }
+      }
+
+      // ============================================================
+      // 1g. Load Real Guest Mural Messages from Supabase
+      // ============================================================
+      async function loadCinemaMural() {
+        const grid = document.getElementById('cinema-mural-grid');
+        const sub = document.getElementById('mural-sub');
+        if (!grid) return;
+        const cfg = window.WEDDING_CONFIG || {};
+        const url = cfg.supabaseUrl || 'https://ysadooisujkjindusjbu.supabase.co';
+        const key = cfg.supabaseAnonKey;
+        if (!key) {
+          if (sub) sub.textContent = 'Seja o primeiro a deixar um carinho na nossa lista de presentes.';
+          return;
+        }
+        try {
+          const res = await fetch(
+            url + '/rest/v1/gift_contributions?select=donor_name,donor_message,item_name,created_at&payment_status=eq.approved&donor_message=neq.&order=created_at.desc&limit=9',
+            { headers: { apikey: key, Authorization: 'Bearer ' + key } }
+          );
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const rows = await res.json();
+          if (!Array.isArray(rows) || rows.length === 0) {
+            if (sub) sub.textContent = 'Seja o primeiro a deixar um recado especial na página de presentes.';
+            return;
+          }
+          if (sub) sub.textContent = 'Mensagens reais enviadas com carinho por familiares e amigos.';
+          grid.textContent = '';
+          rows.forEach((row, idx) => {
+            const card = document.createElement('article');
+            card.className = 'mural-note cine-reveal';
+            if (idx % 3 === 1) card.style.marginTop = '0.85rem';
+            const msg = document.createElement('p');
+            msg.className = 'mural-msg';
+            msg.textContent = '“' + (row.donor_message || '').trim() + '”';
+            const meta = document.createElement('div');
+            meta.className = 'mural-author';
+            const name = document.createElement('span');
+            name.textContent = row.donor_name || 'Convidado';
+            meta.appendChild(name);
+            if (row.item_name) {
+              const item = document.createElement('span');
+              item.className = 'mural-item';
+              item.textContent = row.item_name;
+              meta.appendChild(item);
+            }
+            card.appendChild(msg);
+            card.appendChild(meta);
+            grid.appendChild(card);
+            revealObs.observe(card);
+          });
+        } catch (err) {
+          if (sub) sub.textContent = 'Deixe seu recado especial na nossa página de presentes.';
+        }
+      }
+
+      // ============================================================
+      // 2. Countdown
+      // ============================================================
+      const weddingTime = new Date('2027-02-06T08:00:00-03:00').getTime();
+      const cdDays = document.getElementById('cd-days');
+      const cdHours = document.getElementById('cd-hours');
+      const cdMins = document.getElementById('cd-mins');
+      const cdSecs = document.getElementById('cd-secs');
+
+      function updateCountdown() {
+        const rawDiff = weddingTime - Date.now();
+        const diff = Math.max(0, rawDiff);
+        const days = Math.floor(diff / 86400000);
+        cdDays.textContent = String(days).padStart(2, '0');
+        cdHours.textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+        cdMins.textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+        cdSecs.textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+
+        const cdEyebrow = document.getElementById('cd-eyebrow');
+        const cdTitle = document.getElementById('cd-title');
+        if (rawDiff <= 0 && rawDiff > -86400000) {
+          if (cdEyebrow) cdEyebrow.textContent = 'Chegou o grande dia!';
+          if (cdTitle) cdTitle.textContent = 'É hoje! Nos vemos às 08h na Capela';
+        } else if (rawDiff > 0 && rawDiff <= 86400000) {
+          if (cdEyebrow) cdEyebrow.textContent = 'Contagem final';
+          if (cdTitle) cdTitle.textContent = 'É amanhã!';
+        }
+      }
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+
+      // ============================================================
+      // 3. Cached Layout Metrics (ZERO getBoundingClientRect in rAF!)
+      // ============================================================
+      const progressRail = document.getElementById('progress-rail');
+      const secAlianca = document.getElementById('cena-alianca');
+      const revealCard = document.getElementById('photo-reveal-card');
+      const revealImg = document.getElementById('photo-reveal-img');
+      const routeMapCard = document.getElementById('route-map-card');
+      const routeMapBadge = document.getElementById('route-map-badge');
+      const mapArrivalPill = document.getElementById('map-arrival-pill');
+      let realMap = null;
+      let realRouteActive = null;
+      let realCarMarker = null;
+      let realCarEl = null;
+      let realCoords = [];
+      let realBounds = null;
+      let mapUserInteracted = false;
+      let lastMapPanAt = 0;
+
+      function initRealCascavelMap() {
+        const el = document.getElementById('real-cascavel-map');
+        const data = window.CASCAVEL_ROUTE;
+        if (!el || !window.L || !data || !Array.isArray(data.coords) || data.coords.length < 2) return;
+        realCoords = data.coords;
+        if (routeMapBadge && data.distanceKm) {
+          routeMapBadge.textContent = 'Rota real · Cascavel, PR · ' + data.distanceKm + ' km (~' + data.durationMin + ' min)';
+        }
+
+        realMap = L.map(el, {
+          scrollWheelZoom: false,
+          dragging: true,
+          zoomControl: false,
+          attributionControl: true
+        });
+        L.control.zoom({ position: 'topright' }).addTo(realMap);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+          attribution: '&copy; OpenStreetMap',
+          maxZoom: 18
+        }).addTo(realMap);
+
+        // Full future route (dashed subtle navy)
+        const baseLine = L.polyline(realCoords, {
+          color: '#1a1a2e',
+          opacity: 0.28,
+          weight: 5,
+          dashArray: '8 9'
+        }).addTo(realMap);
+
+        // Scroll-drawn golden route
+        realRouteActive = L.polyline([realCoords[0]], {
+          color: '#c9a96e',
+          opacity: 0.95,
+          weight: 6
+        }).addTo(realMap);
+
+        // Pins
+        L.marker(data.capela, {
+          interactive: false,
+          icon: L.divIcon({
+            className: 'wedding-car-icon',
+            iconSize: [116, 22],
+            iconAnchor: [58, 30],
+            html: '<div class="pin-label-wrap" style="text-align:center;">Capela · 08h</div>'
+          })
+        }).addTo(realMap);
+        L.circleMarker(data.capela, {
+          radius: 7,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#1a1a2e',
+          fillOpacity: 1
+        }).addTo(realMap);
+
+        L.marker(data.recanto, {
+          interactive: false,
+          icon: L.divIcon({
+            className: 'wedding-car-icon',
+            iconSize: [158, 22],
+            iconAnchor: [79, 30],
+            html: '<div class="pin-label-wrap" style="text-align:center;">Recanto Família Souza</div>'
+          })
+        }).addTo(realMap);
+        L.circleMarker(data.recanto, {
+          radius: 8,
+          color: '#1a1a2e',
+          weight: 2.5,
+          fillColor: '#c9a96e',
+          fillOpacity: 1
+        }).addTo(realMap);
+
+        // Wedding car marker
+        realCarMarker = L.marker(realCoords[0], {
+          zIndexOffset: 1000,
+          icon: L.divIcon({
+            className: 'wedding-car-icon',
+            iconSize: [38, 22],
+            iconAnchor: [19, 11],
+            html: '<div class="wedding-car-rot" style="width:38px;height:22px;transform-origin:center;transition:transform 0.08s linear;"><svg viewBox="0 0 40 24" width="38" height="22" xmlns="http://www.w3.org/2000/svg"><rect x="2" y="2" width="36" height="20" rx="6" fill="#1a1a2e" stroke="#c9a96e" stroke-width="2"/><rect x="12" y="5" width="14" height="14" rx="3" fill="#fafaf8"/><path d="M29 8 L36 12 L29 16" stroke="#c9a96e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>'
+          })
+        }).addTo(realMap);
+        realCarEl = realCarMarker.getElement() ? realCarMarker.getElement().querySelector('.wedding-car-rot') : null;
+
+        realBounds = baseLine.getBounds();
+        realMap.fitBounds(realBounds, { padding: [36, 42] });
+        realMap.on('dragstart', () => { mapUserInteracted = true; });
+      }
+      initRealCascavelMap();
+      let mapReplaying = false;
+      const mapReplayBtn = document.getElementById('map-replay-btn');
+      const routeNeighborhoods = [
+        { p: 0.0, name: 'Pioneiros Catarinenses' },
+        { p: 0.25, name: 'Parque São Paulo' },
+        { p: 0.5, name: 'Maria Luiza' },
+        { p: 0.72, name: 'Cascavel Velho' },
+        { p: 0.9, name: 'Chegando ao Recanto!' }
+      ];
+
+      function applyMapProgress(mp) {
+        if (!realMap || !realRouteActive || !realCarMarker || realCoords.length < 2) return;
+        const fIdx = mp * (realCoords.length - 1);
+        const i0 = Math.floor(fIdx);
+        const i1 = Math.min(realCoords.length - 1, i0 + 1);
+        const frac = fIdx - i0;
+        const p0 = realCoords[i0];
+        const p1 = realCoords[i1];
+        const curLat = p0[0] + (p1[0] - p0[0]) * frac;
+        const curLon = p0[1] + (p1[1] - p0[1]) * frac;
+        realCarMarker.setLatLng([curLat, curLon]);
+        realRouteActive.setLatLngs(realCoords.slice(0, i0 + 1).concat([[curLat, curLon]]));
+        if (!realCarEl && realCarMarker.getElement()) {
+          realCarEl = realCarMarker.getElement().querySelector('.wedding-car-rot');
+        }
+        if (realCarEl && (p1[0] !== p0[0] || p1[1] !== p0[1])) {
+          const ang = Math.atan2(-(p1[0] - p0[0]), p1[1] - p0[1]) * (180 / Math.PI);
+          realCarEl.style.transform = 'rotate(' + ang.toFixed(1) + 'deg)';
+        }
+        if (routeMapBadge && window.CASCAVEL_ROUTE) {
+          const totalKm = parseFloat(String(window.CASCAVEL_ROUTE.distanceKm).replace(',', '.')) || 14.9;
+          const kmDone = (mp * totalKm).toFixed(1).replace('.', ',');
+          let hood = routeNeighborhoods[0].name;
+          for (let i = 0; i < routeNeighborhoods.length; i++) {
+            if (mp >= routeNeighborhoods[i].p) hood = routeNeighborhoods[i].name;
+          }
+          routeMapBadge.textContent = kmDone + ' km / ' + window.CASCAVEL_ROUTE.distanceKm + ' km · ' + hood;
+        }
+        const arrived = mp > 0.88;
+        if (mapArrivalPill) mapArrivalPill.classList.toggle('is-visible', arrived);
+        return { curLat, curLon, arrived };
+      }
+
+      if (mapReplayBtn) {
+        mapReplayBtn.addEventListener('click', () => {
+          if (mapReplaying || !realMap) return;
+          mapReplaying = true;
+          mapUserInteracted = false;
+          if (realBounds) realMap.fitBounds(realBounds, { padding: [36, 42] });
+          const start = performance.now();
+          const dur = 4000;
+          function stepReplay(now) {
+            const p = clamp((now - start) / dur, 0, 1);
+            const info = applyMapProgress(p);
+            if (info && p > 0.88) {
+              realMap.setView([info.curLat, info.curLon], 14, { animate: true, duration: 0.4 });
+            }
+            if (p < 1) {
+              requestAnimationFrame(stepReplay);
+            } else {
+              mapReplaying = false;
+            }
+          }
+          requestAnimationFrame(stepReplay);
+        });
+      }
+
+      const routeShell = document.getElementById('route-shell');
+      const routeRailFill = document.getElementById('route-rail-fill');
+      const routeNodeEnd = document.getElementById('route-node-end');
+      const ringFallback = document.getElementById('ring-fallback');
+      const dotButtons = Array.from(document.querySelectorAll('.chapter-dot'));
+      const sectionIds = ['#cena-abertura', '#cena-alianca', '#cena-historia', '#cena-rota', '#cena-contagem', '#cena-presentes'];
+      const sections = sectionIds.map((id) => document.querySelector(id));
+      const parallaxCards = Array.from(document.querySelectorAll('.parallax-card')).map((el) => ({
+        el,
+        speed: parseFloat(el.getAttribute('data-speed') || '0'),
+        rx: parseFloat(el.getAttribute('data-rx') || '0'),
+        ry: parseFloat(el.getAttribute('data-ry') || '0'),
+        center: 0
+      }));
+
+      let metrics = {
+        vh: window.innerHeight,
+        vw: window.innerWidth,
+        docMax: 1,
+        aliancaTop: 0,
+        aliancaSpan: 1,
+        routeTop: 0,
+        routeH: 1,
+        sectionTops: []
+      };
+
+      function getAbsoluteTop(el) {
+        let y = 0;
+        let node = el;
+        while (node) {
+          y += node.offsetTop || 0;
+          node = node.offsetParent;
+        }
+        return y;
+      }
+
+      function measureLayout() {
+        metrics.vh = window.innerHeight;
+        metrics.vw = window.innerWidth;
+        metrics.docMax = Math.max(1, document.documentElement.scrollHeight - metrics.vh);
+        if (secAlianca) {
+          metrics.aliancaTop = secAlianca.offsetTop;
+          metrics.aliancaSpan = Math.max(1, secAlianca.offsetHeight - metrics.vh * 0.55);
+        }
+        if (routeShell) {
+          metrics.routeTop = getAbsoluteTop(routeShell);
+          metrics.routeH = Math.max(1, routeShell.offsetHeight);
+        }
+        if (routeMapCard) {
+          metrics.mapTop = getAbsoluteTop(routeMapCard);
+          metrics.mapH = Math.max(1, routeMapCard.offsetHeight);
+        }
+        metrics.sectionTops = sections.map((s) => (s ? s.offsetTop : 0));
+        parallaxCards.forEach((item) => {
+          item.center = getAbsoluteTop(item.el) + item.el.offsetHeight * 0.5;
+        });
+      }
+
+      // Wrap chapter titles for Apple-style mask-reveal upward animation
+      document.querySelectorAll('.chapter-title').forEach((title) => {
+        if (title.querySelector('.mask-line')) return;
+        const inner = document.createElement('span');
+        inner.textContent = title.textContent;
+        const wrap = document.createElement('span');
+        wrap.className = 'mask-line';
+        wrap.appendChild(inner);
+        title.textContent = '';
+        title.appendChild(wrap);
+      });
+
+      // Diagonal golden lens flare trigger
+      const flareSweep = document.getElementById('flare-sweep');
+      function triggerFlareSweep() {
+        if (!flareSweep || reducedMotion) return;
+        flareSweep.classList.remove('is-sweeping');
+        void flareSweep.offsetWidth;
+        flareSweep.classList.add('is-sweeping');
+      }
+
+      // Auto-pause background violin when civil video starts + cinematic letterbox mode
+      const civilVideo = document.getElementById('civil-reel-video');
+      const cinemaScreening = document.getElementById('cinema-screening');
+      const resumeMusicBtn = document.getElementById('resume-music-btn');
+      const videoMetaHint = document.getElementById('video-meta-hint');
+      let videoPlaying = false;
+      let musicPausedByVideo = false;
+
+      if (resumeMusicBtn) {
+        resumeMusicBtn.addEventListener('click', () => {
+          musicPausedByVideo = false;
+          resumeMusicBtn.classList.remove('is-visible');
+          if (videoMetaHint) videoMetaHint.style.display = '';
+          if (violinAudio && violinAudio.paused) {
+            violinAudio.play().then(() => {
+              if (musicToggle) {
+                musicToggle.classList.add('is-playing');
+                musicToggle.setAttribute('aria-pressed', 'true');
+              }
+              if (musicLabel) musicLabel.textContent = 'Violino';
+              fadeAudioTo(0.45);
+            }).catch(() => {});
+          }
+        });
+      }
+
+      if (civilVideo) {
+        civilVideo.addEventListener('play', () => {
+          videoPlaying = true;
+          document.body.classList.add('is-cinema-mode');
+          if (resumeMusicBtn) resumeMusicBtn.classList.remove('is-visible');
+          if (videoMetaHint) videoMetaHint.style.display = '';
+          if (violinAudio && !violinAudio.paused) {
+            musicPausedByVideo = true;
+            if (musicToggle) {
+              musicToggle.classList.remove('is-playing');
+              musicToggle.setAttribute('aria-pressed', 'false');
+            }
+            if (musicLabel) musicLabel.textContent = 'Som';
+            fadeAudioTo(0, () => violinAudio.pause());
+          }
+        });
+        civilVideo.addEventListener('pause', () => {
+          videoPlaying = false;
+          if (musicPausedByVideo && resumeMusicBtn) {
+            resumeMusicBtn.classList.add('is-visible');
+            if (videoMetaHint) videoMetaHint.style.display = 'none';
+          }
+        });
+        civilVideo.addEventListener('ended', () => {
+          videoPlaying = false;
+          document.body.classList.remove('is-cinema-mode');
+          if (musicPausedByVideo && resumeMusicBtn) {
+            resumeMusicBtn.classList.add('is-visible');
+            if (videoMetaHint) videoMetaHint.style.display = 'none';
+          }
+        });
+      }
+
+      if (cinemaScreening) {
+        const screeningObs = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              document.body.classList.add('is-cinema-mode');
+            } else if (!videoPlaying) {
+              document.body.classList.remove('is-cinema-mode');
+            }
+          });
+        }, { threshold: 0.42 });
+        screeningObs.observe(cinemaScreening);
+      }
+
+      // Scroll-velocity elastic skew on cards & mural notes
+      let lastScrollPos = window.scrollY;
+      let skewVel = 0;
+      const skewTargets = () => document.querySelectorAll('.venue-card, .gift-card-3d, .mural-note');
+
+      // Reveal observer
+      const revealObs = new IntersectionObserver((entries) => {
+        entries.forEach((e) => {
+          if (e.isIntersecting) e.target.classList.add('in-view');
+        });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.cine-reveal').forEach((el) => revealObs.observe(el));
+
+      // Chapter dots navigation
+      dotButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = document.querySelector(btn.getAttribute('data-target'));
+          if (target) target.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        });
+      });
+
+      // 3D Tilt on Gift Cards (desktop hover only)
+      if (!reducedMotion && window.matchMedia('(hover: hover)').matches) {
+        document.querySelectorAll('[data-tilt]').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width;
+            const py = (e.clientY - rect.top) / rect.height;
+            const rotY = (px - 0.5) * 12;
+            const rotX = (0.5 - py) * 10;
+            card.style.transform = 'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) translateY(-4px)';
+            card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+          }, { passive: true });
+          card.addEventListener('pointerleave', () => {
+            card.style.transform = 'rotateX(0deg) rotateY(0deg) translateY(0)';
+          });
+        });
+
+        // Soft 3D depth tilt on venue cards & civil photo frames
+        document.querySelectorAll('[data-tilt-soft]').forEach((card) => {
+          card.addEventListener('pointermove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const px = (e.clientX - rect.left) / rect.width;
+            const py = (e.clientY - rect.top) / rect.height;
+            const rotY = (px - 0.5) * 7;
+            const rotX = (0.5 - py) * 5.5;
+            card.style.transform = 'perspective(1100px) rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg) translateZ(14px)';
+          }, { passive: true });
+          card.addEventListener('pointerleave', () => {
+            card.style.transform = '';
+          });
+        });
+      }
+
+      // ============================================================
+      // 4. GPU-Only Scroll Updates (super smooth on mobile!)
+      // ============================================================
+      let lastActiveDot = -1;
+
+      function updateScrollDOM(scrollY) {
+        const pct = clamp(scrollY / metrics.docMax, 0, 1);
+        if (progressRail) {
+          progressRail.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+        }
+
+        // 0. Fade out the B & J monogram sitting inside the REAL 3D ring1
+        if (ringPortal) {
+          const portalSpan = portalSpacer ? Math.max(1, portalSpacer.offsetHeight * 0.72) : metrics.vh * 0.65;
+          const pp = clamp(scrollY / portalSpan, 0, 1);
+          const op = clamp(1 - smoothstep(0.08, 0.78, pp), 0, 1);
+          ringPortal.style.opacity = op.toFixed(3);
+          ringPortal.style.transform = 'scale(' + (1 + pp * 0.55).toFixed(3) + ')';
+          ringPortal.classList.toggle('is-gone', pp >= 0.99);
+          if (portalCue) {
+            portalCue.style.opacity = String(clamp(1 - pp * 3.2, 0, 1));
+          }
+        }
+
+        // Scene 2: Photo reveal synced to falling-and-rising ring
+        if (revealCard && revealImg) {
+          const p = clamp((scrollY - (metrics.aliancaTop - metrics.vh * 0.15)) / metrics.aliancaSpan, 0, 1);
+          const open = smoothstep(0.28, 0.72, p);
+          const fadeOut = 1 - smoothstep(0.92, 1.0, p);
+          const op = open * fadeOut;
+          const sc = 0.84 + open * 0.16;
+          revealCard.style.opacity = op.toFixed(3);
+          revealCard.style.transform = 'translate3d(0,' + ((1 - open) * 28).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ')';
+          revealImg.style.transform = 'scale(' + (1.12 - open * 0.12).toFixed(3) + ')';
+        }
+
+        // Scene 3: 3D Depth Parallax using cached positions
+        if (!reducedMotion) {
+          const viewMid = scrollY + metrics.vh * 0.5;
+          for (let i = 0; i < parallaxCards.length; i++) {
+            const item = parallaxCards[i];
+            const dist = item.center - viewMid;
+            if (Math.abs(dist) < metrics.vh * 1.15) {
+              const norm = clamp(dist / (metrics.vh * 0.65), -1, 1);
+              const ty = dist * item.speed;
+              const rx = norm * item.rx;
+              const ry = norm * item.ry;
+              const tz = (1 - Math.abs(norm)) * 18;
+              item.el.style.transform =
+                'translate3d(0,' + ty.toFixed(1) + 'px,' + tz.toFixed(1) + 'px) rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+            }
+          }
+        }
+
+        // Scene 4: Wedding car driving along the REAL Cascavel GPS route
+        if (!mapReplaying && realMap && realRouteActive && realCarMarker && realCoords.length > 1 && metrics.mapTop !== undefined) {
+          const mp = clamp((scrollY + metrics.vh * 0.82 - metrics.mapTop) / (metrics.vh * 0.56 + metrics.mapH * 0.45), 0, 1);
+          const info = applyMapProgress(mp);
+          // Dynamic camera follow along the real Cascavel route (throttled for 60fps)
+          if (info && !mapUserInteracted && mp > 0.04 && mp < 0.99) {
+            const nowMs = performance.now();
+            if (nowMs - lastMapPanAt > 140) {
+              lastMapPanAt = nowMs;
+              const targetZoom = info.arrived ? 14 : (mp > 0.12 ? 12.6 : 12);
+              realMap.setView([info.curLat, info.curLon], targetZoom, { animate: true, duration: 0.35, noMoveStart: true });
+            }
+          }
+        }
+
+        // Scene 4: Animated golden route rail
+        if (routeRailFill) {
+          const rp = clamp((scrollY + metrics.vh * 0.78 - metrics.routeTop) / (metrics.routeH * 0.92), 0, 1);
+          routeRailFill.style.transform = 'scaleY(' + rp.toFixed(3) + ')';
+          if (routeNodeEnd) routeNodeEnd.classList.toggle('is-lit', rp > 0.82);
+        }
+
+        if (ringFallback) {
+          ringFallback.classList.toggle('is-dimmed', pct > 0.12);
+        }
+
+        // Active dot
+        const mid = scrollY + metrics.vh * 0.45;
+        let idx = 0;
+        for (let i = 0; i < metrics.sectionTops.length; i++) {
+          if (metrics.sectionTops[i] <= mid) idx = i;
+        }
+        if (idx !== lastActiveDot) {
+          const prevIdx = lastActiveDot;
+          lastActiveDot = idx;
+          dotButtons.forEach((b, i) => b.classList.toggle('is-active', i === idx));
+          document.body.classList.toggle('grade-route', idx === 3);
+          document.body.classList.toggle('grade-cinema', idx === 2);
+          if (prevIdx !== -1 && envelopeOpened) triggerFlareSweep();
+        }
+
+        // Elastic scroll-velocity skew on cards & mural
+        if (!reducedMotion) {
+          const rawVel = scrollY - lastScrollPos;
+          lastScrollPos = scrollY;
+          const targetSkew = clamp(rawVel * 0.08, -2.2, 2.2);
+          skewVel += (targetSkew - skewVel) * 0.16;
+          if (Math.abs(skewVel) > 0.04) {
+            const val = 'skewY(' + skewVel.toFixed(2) + 'deg)';
+            skewTargets().forEach((el) => {
+              if (!el.matches(':hover')) el.style.transform = val;
+            });
+          } else if (skewVel !== 0) {
+            skewVel = 0;
+            skewTargets().forEach((el) => {
+              if (!el.matches(':hover')) el.style.transform = '';
+            });
+          }
+        }
+      }
+
+      // ============================================================
+      // 5. Three.js Luxury 3D Scene (Gold Rings + Diamond + Halo + Petals)
+      // ============================================================
+      function initThree() {
+        const canvas = document.getElementById('stage-3d');
+        if (!window.THREE || !canvas) {
+          if (ringFallback) ringFallback.classList.add('active');
+          return null;
+        }
+
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({
+            canvas: canvas,
+            antialias: true,
+            alpha: true,
+            powerPreference: 'high-performance'
+          });
+        } catch (err) {
+          if (ringFallback) ringFallback.classList.add('active');
+          return null;
+        }
+
+        const isMobileInit = window.innerWidth < 768;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileInit ? 1.75 : 2));
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.15;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+        camera.position.set(0, 0, isMobileInit ? 9.2 : 7.5);
+
+        // High-contrast jewelry studio env map so 18k gold looks unmistakably photorealistic
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        const envCanvas = document.createElement('canvas');
+        envCanvas.width = 512;
+        envCanvas.height = 256;
+        const ctx = envCanvas.getContext('2d');
+        const g = ctx.createLinearGradient(0, 0, 0, 256);
+        g.addColorStop(0, '#fffdf7');
+        g.addColorStop(0.22, '#221b14');
+        g.addColorStop(0.42, '#f9ebd0');
+        g.addColorStop(0.58, '#17141e');
+        g.addColorStop(0.78, '#e8cfa0');
+        g.addColorStop(1, '#2a2117');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 512, 256);
+        // Crisp softbox light ribbons for authentic specular bands on curved gold
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(28, 16, 130, 38);
+        ctx.fillRect(220, 88, 70, 80);
+        ctx.fillRect(360, 140, 125, 22);
+        ctx.fillStyle = '#101018';
+        ctx.fillRect(168, 42, 42, 165);
+        ctx.fillRect(310, 24, 38, 180);
+        ctx.fillStyle = '#ffeec9';
+        ctx.fillRect(65, 178, 185, 20);
+        const envTex = new THREE.CanvasTexture(envCanvas);
+        envTex.mapping = THREE.EquirectangularReflectionMapping;
+        envTex.colorSpace = THREE.SRGBColorSpace;
+        const envRT = pmrem.fromEquirectangular(envTex);
+        scene.environment = envRT.texture;
+        envTex.dispose();
+        pmrem.dispose();
+
+        // Subtle micro-brushed roughness texture (authentic gold grain, not plastic CGI)
+        const roughCanvas = document.createElement('canvas');
+        roughCanvas.width = 256;
+        roughCanvas.height = 64;
+        const rctx = roughCanvas.getContext('2d');
+        rctx.fillStyle = '#242424';
+        rctx.fillRect(0, 0, 256, 64);
+        for (let y = 0; y < 64; y++) {
+          const v = 24 + Math.floor(Math.random() * 24);
+          rctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+          rctx.fillRect(0, y, 256, 1);
+        }
+        const roughTex = new THREE.CanvasTexture(roughCanvas);
+        roughTex.wrapS = THREE.RepeatWrapping;
+        roughTex.wrapT = THREE.RepeatWrapping;
+        roughTex.repeat.set(3, 1);
+
+        // Comfort-fit domed wedding ring geometry (realistic luxury profile)
+        function createWeddingBand(radius, width, thickness, segs) {
+          const pts = [];
+          const hw = width * 0.5;
+          const steps = 28;
+          for (let i = 0; i <= steps; i++) {
+            const a = (i / steps) * Math.PI * 2;
+            const cr = Math.cos(a);
+            const cy = Math.sin(a);
+            // Smooth inner comfort curve + richer domed outer profile
+            const bulge = cr > 0 ? 0.62 : 0.44;
+            const x = radius + Math.sign(cr) * Math.pow(Math.abs(cr), bulge) * (thickness * 0.52);
+            const y = Math.sign(cy) * Math.pow(Math.abs(cy), 0.46) * hw;
+            pts.push(new THREE.Vector2(x, y));
+          }
+          const geo = new THREE.LatheGeometry(pts, segs);
+          geo.rotateX(Math.PI / 2);
+          return geo;
+        }
+
+        const goldPrimary = new THREE.MeshStandardMaterial({
+          color: new THREE.Color('#dba641'),
+          metalness: 1.0,
+          roughness: 0.2,
+          roughnessMap: roughTex,
+          envMapIntensity: 1.95
+        });
+
+        const goldChampagne = new THREE.MeshStandardMaterial({
+          color: new THREE.Color('#f0c87e'),
+          metalness: 1.0,
+          roughness: 0.17,
+          roughnessMap: roughTex,
+          envMapIntensity: 2.05
+        });
+
+        const ringGroup = new THREE.Group();
+        const segs = isMobileInit ? 96 : 128;
+        const ring1 = new THREE.Mesh(createWeddingBand(1.28, 0.36, 0.2, segs), goldPrimary);
+        const ring2 = new THREE.Mesh(createWeddingBand(1.18, 0.29, 0.16, segs), goldChampagne);
+
+        ring1.position.set(-0.62, 0, 0);
+        ring1.rotation.set(0.16, 0.18, 0.08);
+        ring2.position.set(0.62, 0, 0);
+        ring2.rotation.set(0.24, Math.PI * 0.45, -0.1);
+
+        ringGroup.add(ring1);
+        ringGroup.add(ring2);
+
+        // Inner laser engraving texture ("Jefferson & Beatriz · 06.02.2027")
+        function createEngravingBand(innerRadius, width) {
+          const ec = document.createElement('canvas');
+          ec.width = 1024;
+          ec.height = 128;
+          const ectx = ec.getContext('2d');
+          ectx.clearRect(0, 0, ec.width, ec.height);
+          ectx.fillStyle = 'rgba(72, 52, 22, 0.72)';
+          ectx.font = 'italic 600 42px "Cormorant Garamond", Georgia, serif';
+          ectx.textAlign = 'center';
+          ectx.textBaseline = 'middle';
+          ectx.fillText('Jefferson & Beatriz  •  06.02.2027  •  Para Sempre', 512, 64);
+          const etex = new THREE.CanvasTexture(ec);
+          etex.wrapS = THREE.RepeatWrapping;
+          etex.colorSpace = THREE.SRGBColorSpace;
+          const egeo = new THREE.CylinderGeometry(innerRadius, innerRadius, width * 0.62, 64, 1, true);
+          egeo.rotateX(Math.PI / 2);
+          const emat = new THREE.MeshBasicMaterial({
+            map: etex,
+            transparent: true,
+            side: THREE.BackSide,
+            depthWrite: false
+          });
+          return new THREE.Mesh(egeo, emat);
+        }
+        ring1.add(createEngravingBand(1.19, 0.34));
+        ring2.add(createEngravingBand(1.11, 0.27));
+
+        // Solitaire diamond with realistic 4-prong gold setting on ring2
+        const setting = new THREE.Group();
+        setting.position.set(0, 1.27, 0);
+
+        const collet = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.085, 0.14, 16), goldChampagne);
+        collet.position.y = 0.02;
+        setting.add(collet);
+
+        const prongGeo = new THREE.CylinderGeometry(0.018, 0.022, 0.2, 8);
+        for (let i = 0; i < 4; i++) {
+          const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+          const prong = new THREE.Mesh(prongGeo, goldChampagne);
+          prong.position.set(Math.cos(ang) * 0.115, 0.11, Math.sin(ang) * 0.115);
+          prong.rotation.z = Math.cos(ang) * -0.18;
+          prong.rotation.x = Math.sin(ang) * 0.18;
+          setting.add(prong);
+        }
+
+        const diamondMat = new THREE.MeshStandardMaterial({
+          color: new THREE.Color('#ffffff'),
+          metalness: 0.25,
+          roughness: 0.01,
+          emissive: new THREE.Color('#fff8e6'),
+          emissiveIntensity: 0.35,
+          envMapIntensity: 2.6
+        });
+        const diamond = new THREE.Mesh(new THREE.OctahedronGeometry(0.135, 1), diamondMat);
+        diamond.position.y = 0.18;
+        diamond.scale.set(1.02, 0.72, 1.02);
+        setting.add(diamond);
+
+        // Optical diamond star-flare sprite (catches light like macro jewelry photography)
+        const flareCanvas = document.createElement('canvas');
+        flareCanvas.width = 128;
+        flareCanvas.height = 128;
+        const fctx = flareCanvas.getContext('2d');
+        const fg = fctx.createRadialGradient(64, 64, 2, 64, 64, 60);
+        fg.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+        fg.addColorStop(0.18, 'rgba(255, 240, 198, 0.72)');
+        fg.addColorStop(0.45, 'rgba(201, 169, 110, 0.18)');
+        fg.addColorStop(1, 'rgba(201, 169, 110, 0)');
+        fctx.fillStyle = fg;
+        fctx.fillRect(0, 0, 128, 128);
+        fctx.strokeStyle = 'rgba(255, 252, 240, 0.85)';
+        fctx.lineWidth = 2;
+        fctx.beginPath();
+        fctx.moveTo(64, 8); fctx.lineTo(64, 120);
+        fctx.moveTo(8, 64); fctx.lineTo(120, 64);
+        fctx.stroke();
+        const flareTex = new THREE.CanvasTexture(flareCanvas);
+        const flareMat = new THREE.SpriteMaterial({
+          map: flareTex,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.75,
+          depthWrite: false
+        });
+        const diamondFlare = new THREE.Sprite(flareMat);
+        diamondFlare.position.y = 0.21;
+        diamondFlare.scale.set(0.55, 0.55, 1);
+        setting.add(diamondFlare);
+
+        ring2.add(setting);
+        scene.add(ringGroup);
+
+        // Soft circular 3D lens-bokeh texture (no square pixels!)
+        const bokehCanvas = document.createElement('canvas');
+        bokehCanvas.width = 64;
+        bokehCanvas.height = 64;
+        const bctx = bokehCanvas.getContext('2d');
+        const bg = bctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+        bg.addColorStop(0, 'rgba(255, 246, 224, 0.92)');
+        bg.addColorStop(0.45, 'rgba(201, 169, 110, 0.45)');
+        bg.addColorStop(1, 'rgba(201, 169, 110, 0)');
+        bctx.fillStyle = bg;
+        bctx.fillRect(0, 0, 64, 64);
+        const bokehTex = new THREE.CanvasTexture(bokehCanvas);
+
+        const bokehCount = isMobileInit ? 55 : 110;
+        const bGeo = new THREE.BufferGeometry();
+        const bPos = new Float32Array(bokehCount * 3);
+        for (let i = 0; i < bokehCount; i++) {
+          bPos[i * 3] = (Math.random() - 0.5) * 16;
+          bPos[i * 3 + 1] = (Math.random() - 0.5) * 12;
+          bPos[i * 3 + 2] = (Math.random() - 0.5) * 8 - 2.2;
+        }
+        bGeo.setAttribute('position', new THREE.BufferAttribute(bPos, 3));
+        const bMat = new THREE.PointsMaterial({
+          map: bokehTex,
+          color: 0xffffff,
+          size: isMobileInit ? 0.28 : 0.34,
+          transparent: true,
+          opacity: 0.65,
+          depthWrite: false
+        });
+        const bokehField = new THREE.Points(bGeo, bMat);
+        scene.add(bokehField);
+
+        // Realistic sculpted 3D curved rose petals (organic Bezier silhouette + subtle veining texture)
+        function createPetalTexture(innerColor, outerColor, veinColor) {
+          const pc = document.createElement('canvas');
+          pc.width = 128;
+          pc.height = 128;
+          const pctx = pc.getContext('2d');
+          const pg = pctx.createRadialGradient(64, 96, 8, 64, 56, 78);
+          pg.addColorStop(0, innerColor);
+          pg.addColorStop(0.65, outerColor);
+          pg.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+          pctx.fillStyle = pg;
+          pctx.fillRect(0, 0, 128, 128);
+          // Delicate botanical veins
+          pctx.strokeStyle = veinColor;
+          pctx.lineWidth = 1.2;
+          for (let i = -3; i <= 3; i++) {
+            pctx.beginPath();
+            pctx.moveTo(64, 118);
+            pctx.quadraticCurveTo(64 + i * 16, 62, 64 + i * 24, 18);
+            pctx.stroke();
+          }
+          const tex = new THREE.CanvasTexture(pc);
+          tex.colorSpace = THREE.SRGBColorSpace;
+          return tex;
+        }
+
+        function createCurvedPetalGeo() {
+          const shape = new THREE.Shape();
+          shape.moveTo(0, -0.14);
+          shape.bezierCurveTo(0.11, -0.11, 0.16, 0.02, 0.11, 0.12);
+          shape.bezierCurveTo(0.06, 0.17, 0.02, 0.13, 0, 0.11);
+          shape.bezierCurveTo(-0.02, 0.13, -0.06, 0.17, -0.11, 0.12);
+          shape.bezierCurveTo(-0.16, 0.02, -0.11, -0.11, 0, -0.14);
+          const geo = new THREE.ShapeGeometry(shape, 14);
+          // Gentle 3D cupping & natural wave so each petal catches light like real silk/rose petal
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            const cup = (x * x) * 2.4 - (y * y) * 1.15 + Math.sin(x * 12) * 0.012;
+            pos.setZ(i, cup);
+          }
+          geo.computeVertexNormals();
+          return geo;
+        }
+
+        const petalGeo = createCurvedPetalGeo();
+        const ivoryTex = createPetalTexture('#f8eede', '#fffdf8', 'rgba(201, 169, 110, 0.2)');
+        const goldTex = createPetalTexture('#d6a449', '#f7dfb0', 'rgba(138, 96, 30, 0.22)');
+        const blushTex = createPetalTexture('#e8bcae', '#fcf0eb', 'rgba(182, 118, 98, 0.22)');
+
+        const matIvoryPetal = new THREE.MeshStandardMaterial({
+          map: ivoryTex,
+          roughness: 0.62,
+          metalness: 0.04,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.86
+        });
+        const matGoldPetal = new THREE.MeshStandardMaterial({
+          map: goldTex,
+          roughness: 0.42,
+          metalness: 0.28,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.78
+        });
+        const matBlushPetal = new THREE.MeshStandardMaterial({
+          map: blushTex,
+          roughness: 0.65,
+          metalness: 0.02,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.82
+        });
+
+        const petalCount = isMobileInit ? 22 : 36;
+        const petals = [];
+        for (let i = 0; i < petalCount; i++) {
+          const kind = i % 3;
+          const m = new THREE.Mesh(
+            petalGeo,
+            kind === 0 ? matIvoryPetal : kind === 1 ? matGoldPetal : matBlushPetal
+          );
+          const isForeground = i % 5 === 0;
+          const s = isForeground ? (1.2 + Math.random() * 0.7) : (0.65 + Math.random() * 0.85);
+          m.scale.set(s, s, s);
+          m.position.set(
+            (Math.random() - 0.5) * 14,
+            (Math.random() - 0.5) * 11,
+            isForeground ? (2.1 + Math.random() * 1.9) : ((Math.random() - 0.5) * 6 - 1.4)
+          );
+          m.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+          m.userData = {
+            baseY: m.position.y,
+            speed: 0.28 + Math.random() * 0.45,
+            phase: Math.random() * Math.PI * 2,
+            spin: (Math.random() - 0.5) * 0.5
+          };
+          scene.add(m);
+          petals.push(m);
+        }
+
+        // ============================================================
+        // REAL 3D GLB PAIR: jefferson.glb + beatriz.glb (both loaded in Three.js!)
+        // ============================================================
+        const coupleGroup = new THREE.Group();
+        coupleGroup.visible = false;
+        let glbLoaded = false;
+        let jeffModel = null;
+        let biaModel = null;
+        scene.add(coupleGroup);
+
+        function normalizeAndAdd(gltf, targetHeight, offsetX, faceAngleY, colorMode) {
+          const wrapper = new THREE.Group();
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const sc = targetHeight / Math.max(0.01, size.y);
+          model.scale.setScalar(sc);
+          model.position.set(-center.x * sc, -center.y * sc, -center.z * sc);
+
+          model.traverse((child) => {
+            if (!child.isMesh || !child.geometry) return;
+            const geo = child.geometry;
+            geo.computeVertexNormals();
+            if (colorMode === 'vertex' && geo.attributes.color) {
+              // Convert sRGB vertex colors to linear so suit, skin & hair look vivid and true!
+              const colAttr = geo.attributes.color;
+              const tmp = new THREE.Color();
+              for (let i = 0; i < colAttr.count; i++) {
+                tmp.fromBufferAttribute(colAttr, i);
+                tmp.convertSRGBToLinear();
+                colAttr.setXYZ(i, tmp.r, tmp.g, tmp.b);
+              }
+              colAttr.needsUpdate = true;
+              child.material = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                roughness: 0.44,
+                metalness: 0.04,
+                envMapIntensity: 0.72
+              });
+            } else {
+              // Sculpted warm bridal porcelain-ivory satin finish
+              child.material = new THREE.MeshStandardMaterial({
+                color: new THREE.Color('#f6efe2'),
+                roughness: 0.36,
+                metalness: 0.08,
+                envMapIntensity: 0.9
+              });
+            }
+          });
+
+          wrapper.add(model);
+          wrapper.position.set(offsetX, 0, 0);
+          wrapper.rotation.y = faceAngleY;
+          coupleGroup.add(wrapper);
+          return wrapper;
+        }
+
+        function applyColorProjection(wrapper, imgUrl) {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = img.naturalWidth;
+            c.height = img.naturalHeight;
+            const cx = c.getContext('2d');
+            cx.drawImage(img, 0, 0);
+            const data = cx.getImageData(0, 0, c.width, c.height).data;
+            const box = new THREE.Box3().setFromObject(wrapper);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            wrapper.traverse((child) => {
+              if (!child.isMesh || !child.geometry) return;
+              const geo = child.geometry;
+              const pos = geo.attributes.position;
+              const colors = new Float32Array(pos.count * 3);
+              const v = new THREE.Vector3();
+              for (let i = 0; i < pos.count; i++) {
+                v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
+                const u = clamp((v.x - box.min.x) / Math.max(0.01, size.x), 0, 0.999);
+                const vt = clamp(1 - (v.y - box.min.y) / Math.max(0.01, size.y), 0, 0.999);
+                const px = Math.floor(u * c.width);
+                const py = Math.floor(vt * c.height);
+                const idx = (py * c.width + px) * 4;
+                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
+                // Ignore pure white background edge bleed -> warm ivory dress fallback
+                if (r > 244 && g > 244 && b > 244) {
+                  colors[i * 3] = 0.92;
+                  colors[i * 3 + 1] = 0.87;
+                  colors[i * 3 + 2] = 0.78;
+                } else {
+                  // Proper sRGB -> linear conversion so colors stay vivid & faithful!
+                  colors[i * 3] = Math.pow(r / 255, 2.2);
+                  colors[i * 3 + 1] = Math.pow(g / 255, 2.2);
+                  colors[i * 3 + 2] = Math.pow(b / 255, 2.2);
+                }
+              }
+              geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+              child.material = new THREE.MeshStandardMaterial({
+                vertexColors: true,
+                roughness: 0.42,
+                metalness: 0.04,
+                envMapIntensity: 0.75
+              });
+            });
+          };
+          img.src = imgUrl;
+        }
+
+        if (window.GLTFLoader) {
+          const loader = new window.GLTFLoader();
+          let loadedCount = 0;
+          function checkBothLoaded() {
+            loadedCount++;
+            if (loadedCount >= 2) {
+              glbLoaded = true;
+              if (coupleStageEl) coupleStageEl.style.display = 'none';
+            }
+          }
+          loader.load('./models/jefferson.glb', (gltf) => {
+            jeffModel = normalizeAndAdd(gltf, 2.35, -0.82, 0.34, 'vertex');
+            checkBothLoaded();
+          }, undefined, () => {});
+          loader.load('./models/beatriz.glb', (gltf) => {
+            biaModel = normalizeAndAdd(gltf, 2.22, 0.82, -0.34, 'ivory');
+            coupleGroup.updateMatrixWorld(true);
+            applyColorProjection(biaModel, './img/boneca-beatriz.jpg');
+            checkBothLoaded();
+          }, undefined, () => {});
+        }
+
+        const clinkFlare = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: flareTex,
+          color: 0xfff5d6,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false
+        }));
+        clinkFlare.scale.set(1.6, 1.6, 1);
+        scene.add(clinkFlare);
+
+        // Clean warm studio lights + soft hemisphere fill for vivid 3D figurines
+        const hemiLight = new THREE.HemisphereLight('#fffaf0', '#d8be89', 1.45);
+        scene.add(hemiLight);
+
+        const keyLight = new THREE.DirectionalLight('#fff6e5', 2.4);
+        keyLight.position.set(5, 6, 6);
+        scene.add(keyLight);
+
+        const fillLight = new THREE.DirectionalLight('#d8cbb8', 1.15);
+        fillLight.position.set(-5, 2, 4);
+        scene.add(fillLight);
+
+        const rimLight = new THREE.DirectionalLight('#c9a96e', 1.5);
+        rimLight.position.set(-3, -4, -5);
+        scene.add(rimLight);
+
+        // Moving champagne specular spotlight orbiting the rings continuously
+        const orbitSpot = new THREE.PointLight('#fff1cf', 14, 16);
+        orbitSpot.position.set(3, 2.5, 4);
+        scene.add(orbitSpot);
+
+        // Track camera intro push-in when envelope opens
+        let introProgress = 0;
+        window.__triggerCinemaIntro = function () {
+          introProgress = 0.001;
+        };
+
+        // Pointer + Mobile Gyroscope parallax
+        let pointerX = 0;
+        let pointerY = 0;
+        function attachGyroListener() {
+          window.addEventListener('deviceorientation', (e) => {
+            if (e.gamma === null || e.beta === null) return;
+            pointerX = clamp(e.gamma / 28, -1, 1);
+            pointerY = clamp((e.beta - 42) / 28, -1, 1);
+          }, { passive: true });
+        }
+        window.__enableCinemaGyro = function () {
+          if (reducedMotion || !('DeviceOrientationEvent' in window)) return;
+          if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+            DeviceOrientationEvent.requestPermission()
+              .then((state) => { if (state === 'granted') attachGyroListener(); })
+              .catch(() => {});
+          } else {
+            attachGyroListener();
+          }
+        };
+        if (!reducedMotion) {
+          window.addEventListener('pointermove', (e) => {
+            pointerX = (e.clientX / window.innerWidth) * 2 - 1;
+            pointerY = (e.clientY / window.innerHeight) * 2 - 1;
+          }, { passive: true });
+          if ('DeviceOrientationEvent' in window && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+            attachGyroListener();
+          }
+        }
+
+        function handleResize() {
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const mob = w < 768;
+          camera.aspect = w / h;
+          camera.position.z = mob ? 9.2 : 7.5;
+          camera.updateProjectionMatrix();
+          renderer.setSize(w, h);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mob ? 1.75 : 2));
+        }
+        window.addEventListener('resize', () => {
+          handleResize();
+          measureLayout();
+        });
+
+        return {
+          render: function (smoothScroll, timeSec) {
+            const t = clamp(smoothScroll / metrics.docMax, 0, 1);
+            const fallP = clamp((smoothScroll - (metrics.aliancaTop - metrics.vh * 0.15)) / metrics.aliancaSpan, 0, 1);
+            const dropArc = Math.sin(fallP * Math.PI); // 0 -> 1 -> 0
+            const isMobile = metrics.vw < 768;
+
+            // Gentle drift on desktop, centered on mobile
+            let gx = isMobile ? 0 : Math.sin(t * Math.PI * 2) * 2.15;
+            let gy = Math.sin(timeSec * 0.65) * 0.12 - dropArc * 2.25;
+            let gz = dropArc * 0.85;
+
+            // Center in opening and during falling ring moment
+            const openBlend = 1 - smoothstep(0.0, 0.15, t);
+            const fallFocus = smoothstep(0.0, 0.12, fallP) * (1 - smoothstep(0.86, 1.0, fallP));
+            gx *= (1 - openBlend) * (1 - fallFocus);
+            if (openBlend > 0) {
+              gy = gy * (1 - openBlend) + (-0.22 + Math.sin(timeSec * 0.75) * 0.1) * openBlend;
+            }
+
+            // Seamless 3D Ring Portal + Ring Clink + Spin + Slide onto Jefferson & Beatriz 3D Figurines!
+            const portalSpan = portalSpacer ? Math.max(1, portalSpacer.offsetHeight * 1.15) : metrics.vh * 1.05;
+            const pp = clamp(smoothScroll / portalSpan, 0, 1);
+            const pEase = pp * pp * (3 - 2 * pp); // 0 = portal frame, 1 = normal linked rings
+
+            // Moment timeline inside the opening:
+            //   0.00–0.28: Ring1 frames B&J; ring2 slides in & rings clink together with a golden spark!
+            //   0.28–0.72: Both figurines rise up; rings spin & glide straight onto Jefferson's & Beatriz's fingers!
+            //   0.72–1.00: Figurines descend gracefully & rings return to full interlocking 3D centerpiece!
+            const clinkIn = smoothstep(0.08, 0.28, pp);
+            const coupleIn = smoothstep(0.24, 0.44, pp);
+            const coupleOut = 1 - smoothstep(0.76, 0.96, pp);
+            const coupleVis = coupleIn * coupleOut;
+            const onFinger = smoothstep(0.36, 0.56, pp) * (1 - smoothstep(0.74, 0.92, pp));
+
+            if (glbLoaded) {
+              coupleGroup.visible = coupleVis > 0.01;
+              if (coupleGroup.visible) {
+                const targetY = -1.05 + coupleVis * 0.95;
+                coupleGroup.position.set(0, targetY, 0.28);
+                const cs = (isMobile ? 0.72 : 0.98) * (0.78 + coupleVis * 0.22);
+                coupleGroup.scale.setScalar(cs);
+                coupleGroup.rotation.y = Math.sin(timeSec * 0.5) * 0.16 + pointerX * 0.42;
+                coupleGroup.rotation.x = -pointerY * 0.1;
+                if (jeffModel) jeffModel.rotation.y = 0.34 + Math.sin(timeSec * 0.65) * 0.08;
+                if (biaModel) biaModel.rotation.y = -0.34 - Math.sin(timeSec * 0.65) * 0.08;
+              }
+              if (coupleStageEl) coupleStageEl.style.opacity = '0';
+            } else if (coupleStageEl) {
+              coupleGroup.visible = false;
+              coupleStageEl.style.opacity = coupleVis.toFixed(3);
+              const enterX = (1 - coupleVis) * 85;
+              const enterY = (1 - coupleVis) * 40;
+              const sc = 0.88 + coupleVis * 0.12;
+              if (jeffImgEl) {
+                const jry = 10 * (1 - coupleVis) + pointerX * 11 + Math.sin(timeSec * 0.65) * 3;
+                const jrx = -pointerY * 5;
+                jeffImgEl.style.transform = 'translate3d(' + (-enterX).toFixed(1) + 'px,' + enterY.toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + jry.toFixed(2) + 'deg) rotateX(' + jrx.toFixed(2) + 'deg)';
+              }
+              if (biaImgEl) {
+                const bry = -10 * (1 - coupleVis) + pointerX * 11 - Math.sin(timeSec * 0.65) * 3;
+                const brx = -pointerY * 5;
+                biaImgEl.style.transform = 'translate3d(' + enterX.toFixed(1) + 'px,' + enterY.toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + bry.toFixed(2) + 'deg) rotateX(' + brx.toFixed(2) + 'deg)';
+              }
+            }
+
+            // Golden clink sparkle right when the two rings touch!
+            const clinkPeak = Math.exp(-Math.pow((pp - 0.28) / 0.06, 2));
+            clinkFlare.material.opacity = clinkPeak * 0.95;
+            const cfs = 0.6 + clinkPeak * 2.1;
+            clinkFlare.scale.set(cfs, cfs, 1);
+
+            // Base linked choreography after the couple exits
+            const part = smoothstep(0.42, 0.6, t) * (1 - smoothstep(0.82, 0.95, t));
+            const linkedSpread = 0.62 + part * 1.45;
+
+            // Interpolate each ring smoothly: portal -> clink -> spin onto fingers -> back to linked pair!
+            const spinBurst = Math.sin(clinkIn * Math.PI) * Math.PI * 2.2;
+            const fingerScale = 1 - onFinger * 0.86; // shrinks to realistic ring size on the figurine's finger!
+
+            const jWorldX = (isMobile ? -0.14 : -0.18);
+            const bWorldX = (isMobile ? 0.14 : 0.18);
+            const fingerWorldY = 0.04;
+
+            const r1BaseX = (-linkedSpread * pEase) * (1 - onFinger) + jWorldX * onFinger;
+            const r2BaseX = ((1 - pEase) * 3.6 + linkedSpread * pEase) * (1 - onFinger) + bWorldX * onFinger;
+            const clinkPull = Math.exp(-Math.pow((pp - 0.28) / 0.09, 2));
+
+            ring1.position.x = r1BaseX + clinkPull * (0.28 - r1BaseX) * 0.35;
+            ring2.position.x = r2BaseX + clinkPull * (-0.28 - r2BaseX) * 0.35;
+            ring1.position.y = (fingerWorldY * onFinger) / Math.max(0.25, ringGroup.scale.y || 1);
+            ring2.position.y = (fingerWorldY * onFinger) / Math.max(0.25, ringGroup.scale.y || 1);
+
+            ring1.scale.setScalar(fingerScale);
+            ring2.scale.setScalar(fingerScale);
+
+            ring1.rotation.x = 0.16 * pEase + onFinger * 0.3;
+            ring1.rotation.y = (0.18 + dropArc * 0.12) * pEase + spinBurst * (1 - onFinger);
+            ring1.rotation.z = (0.08 + (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04)) * pEase;
+
+            ring2.rotation.y = Math.PI * 0.45 - dropArc * 0.12 - spinBurst * (1 - onFinger);
+            ring2.rotation.z = -0.1 - (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04);
+
+            ringGroup.position.x += ((gx + pointerX * 0.3) * pEase * (1 - onFinger) - ringGroup.position.x) * 0.1;
+            ringGroup.position.y += ((gy - pointerY * 0.18) * pEase * (1 - onFinger) - ringGroup.position.y) * 0.1;
+            ringGroup.position.z += ((gz * pEase + onFinger * 0.45) - ringGroup.position.z) * 0.1;
+
+            const baseScale = isMobile ? 0.82 : 1.02;
+            const portalScale = isMobile ? 1.08 : 1.38;
+            const targetScale = portalScale * (1 - pEase) + (baseScale * (1 + dropArc * 0.28 - part * 0.12)) * pEase;
+            const curS = ringGroup.scale.x + (targetScale - ringGroup.scale.x) * 0.12;
+            ringGroup.scale.setScalar(curS);
+
+            ringGroup.rotation.y = (t * Math.PI * 3.0 + (reducedMotion ? 0 : timeSec * 0.2)) * pEase * (1 - onFinger);
+            ringGroup.rotation.x = (Math.sin(t * Math.PI * 2) * 0.28 + dropArc * 1.1) * pEase * (1 - onFinger);
+
+            diamond.rotation.y = timeSec * 0.9;
+
+            // Animate diamond optical glint
+            const glint = 0.42 + Math.pow(Math.abs(Math.sin(timeSec * 1.4 + t * 8)), 6) * 0.58;
+            diamondFlare.material.opacity = glint * 0.88;
+            const fs = 0.46 + glint * 0.48;
+            diamondFlare.scale.set(fs, fs, 1);
+
+            // Orbit specular studio spotlight for living liquid-gold shimmer
+            orbitSpot.position.x = Math.cos(timeSec * 0.55) * 4.4;
+            orbitSpot.position.y = Math.sin(timeSec * 0.42) * 2.6 + 1.1;
+            orbitSpot.position.z = Math.sin(timeSec * 0.55) * 2.2 + 3.8;
+
+            // Smooth camera dolly + pan choreography per chapter
+            const camBaseZ = isMobile ? 9.2 : 7.5;
+            const macroBlend = fallFocus;
+            const routePan = smoothstep(0.45, 0.56, t) * (1 - smoothstep(0.68, 0.78, t));
+            const tx = ((isMobile ? 0 : macroBlend * 1.15 - routePan * 0.85) + pointerX * 0.16) * pEase;
+            const ty = (macroBlend * 0.25 + routePan * 0.35 - pointerY * 0.1) * pEase;
+            // Start VERY close to ring1 (portal macro!) then glide smoothly back to full hero view
+            const portalCamZ = isMobile ? 5.2 : 4.25;
+            const normalCamZ = camBaseZ - macroBlend * 1.55 + routePan * 1.15;
+            const tz = portalCamZ * (1 - pEase) + normalCamZ * pEase;
+            camera.position.x += (tx - camera.position.x) * 0.08;
+            camera.position.y += (ty - camera.position.y) * 0.08;
+            camera.position.z += (tz - camera.position.z) * 0.08;
+            camera.lookAt(0, ringGroup.position.y * 0.22, 0);
+
+            // Gently drift 3D bokeh starfield
+            bokehField.rotation.y = timeSec * 0.018 + t * 0.35;
+            bokehField.position.y = Math.sin(timeSec * 0.22) * 0.28 - t * 0.8;
+
+            // Drifting petals
+            for (let i = 0; i < petals.length; i++) {
+              const p = petals[i];
+              const d = p.userData;
+              p.position.y = d.baseY + Math.sin(timeSec * d.speed + d.phase) * 0.55 - t * 1.2;
+              p.rotation.x += d.spin * 0.008;
+              p.rotation.y += d.spin * 0.01;
+            }
+
+            renderer.render(scene, camera);
+          }
+        };
+      }
+
+      measureLayout();
+      let stage = window.THREE ? initThree() : null;
+      if (!stage) {
+        window.addEventListener('three-ready', () => {
+          if (!stage) {
+            if (ringFallback) ringFallback.classList.remove('active');
+            stage = initThree();
+          }
+        }, { once: true });
+      }
+
+      // ============================================================
+      // 6. Lightweight Smooth rAF Loop
+      // ============================================================
+      let smoothScroll = window.scrollY;
+      const startTime = performance.now();
+
+      function tick(now) {
+        const target = window.scrollY;
+        smoothScroll = reducedMotion ? target : smoothScroll + (target - smoothScroll) * 0.12;
+        if (Math.abs(target - smoothScroll) < 0.08) smoothScroll = target;
+
+        // Rotate 3D civil carousel smoothly with gentle idle drift + depth blur focus
+        if (cRing && !reducedMotion) {
+          if (!cDragging && !cPaused) {
+            cTargetAngle -= 0.035;
+          }
+          cAngle += (cTargetAngle - cAngle) * 0.1;
+          cRing.style.transform = 'rotateY(' + cAngle.toFixed(2) + 'deg)';
+          updateCarouselDepthFocus();
+        } else if (cRing) {
+          cRing.style.transform = 'rotateY(' + cTargetAngle.toFixed(2) + 'deg)';
+          updateCarouselDepthFocus();
+        }
+
+        updateScrollDOM(smoothScroll);
+        if (stage) {
+          stage.render(smoothScroll, (now - startTime) * 0.001);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      // Replay opening button in footer -> scroll right back through the ring!
+      const replayBtn = document.getElementById('replay-opening-btn');
+      if (replayBtn) {
+        replayBtn.addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          mapUserInteracted = false;
+        });
+      }
+
+      // Remove old envelope listeners (replaced by scroll-expanding ring portal)
+      if (typeof window.__enableCinemaGyro === 'function') {
+        window.__enableCinemaGyro();
+      }
+
+      // Initialize Lenis smooth scroll + GSAP ScrollTrigger sync (graceful if offline)
+      if (!reducedMotion && typeof window.Lenis === 'function') {
+        const lenis = new window.Lenis({
+          duration: 1.15,
+          easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+          smoothWheel: true,
+          touchMultiplier: 1.5
+        });
+        if (window.gsap && window.ScrollTrigger) {
+          window.gsap.registerPlugin(window.ScrollTrigger);
+          lenis.on('scroll', window.ScrollTrigger.update);
+          window.gsap.ticker.add((time) => lenis.raf(time * 1000));
+          window.gsap.ticker.lagSmoothing(0);
+        } else {
+          function rafLenis(time) {
+            lenis.raf(time);
+            requestAnimationFrame(rafLenis);
+          }
+          requestAnimationFrame(rafLenis);
+        }
+      }
+
+      // Replay button handled above
+
+      loadCinemaMural();
+
+      window.addEventListener('load', () => {
+        measureLayout();
+        const loader = document.getElementById('cinema-loader');
+        if (loader) setTimeout(() => loader.classList.add('hidden'), 180);
+      });
+      setTimeout(() => {
+        measureLayout();
+        const loader = document.getElementById('cinema-loader');
+        if (loader) loader.classList.add('hidden');
+      }, 2200);
+    })();
+  </script>
+</body>
+
+</html>
