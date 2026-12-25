@@ -146,16 +146,19 @@
       will-change: opacity;
     }
     .solo-figurine {
-      height: min(68svh, 500px);
+      height: min(62svh, 480px);
       width: auto;
-      max-width: 44vw;
+      max-width: 42vw;
       object-fit: contain;
-      mix-blend-mode: multiply;
       user-select: none;
       -webkit-user-drag: none;
-      filter: contrast(1.06) saturate(1.12) drop-shadow(0 18px 26px rgba(26, 26, 46, 0.14));
+      filter: contrast(1.08) saturate(1.15) drop-shadow(0 16px 24px rgba(26, 26, 46, 0.18));
       will-change: transform;
       transform-style: preserve-3d;
+      transition: filter 0.3s ease, transform 0.3s ease;
+    }
+    .solo-figurine:hover {
+      filter: contrast(1.1) saturate(1.2) drop-shadow(0 20px 30px rgba(26, 26, 46, 0.22));
     }
 
     /* Soft atmospheric wash so text stays crisp over 3D objects */
@@ -1753,8 +1756,8 @@
 
   <!-- Two independent 3D Pixar-style figurines (Jefferson & Beatriz) -->
   <div id="couple-3d-stage" aria-hidden="true">
-    <img src="./img/boneco-jefferson.jpg" id="jeff-3d-img" class="solo-figurine" alt="Boneco 3D de Jefferson" loading="eager" />
-    <img src="./img/boneca-beatriz.jpg" id="bia-3d-img" class="solo-figurine" alt="Boneca 3D de Beatriz" loading="eager" />
+    <img src="./img/boneco-jefferson.webp" id="jeff-3d-img" class="solo-figurine" alt="Boneco 3D de Jefferson" loading="eager" />
+    <img src="./img/boneca-beatriz.webp" id="bia-3d-img" class="solo-figurine" alt="Boneca 3D de Beatriz" loading="eager" />
   </div>
 
   <!-- Soft radial wash -->
@@ -3512,139 +3515,6 @@
           petals.push(m);
         }
 
-        // ============================================================
-        // REAL 3D GLB PAIR: jefferson.glb + beatriz.glb (both loaded in Three.js!)
-        // ============================================================
-        const coupleGroup = new THREE.Group();
-        coupleGroup.visible = false;
-        let glbLoaded = false;
-        let jeffModel = null;
-        let biaModel = null;
-        scene.add(coupleGroup);
-
-        function normalizeAndAdd(gltf, targetHeight, offsetX, faceAngleY, colorMode) {
-          const wrapper = new THREE.Group();
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-          const sc = targetHeight / Math.max(0.01, size.y);
-          model.scale.setScalar(sc);
-          model.position.set(-center.x * sc, -center.y * sc, -center.z * sc);
-
-          model.traverse((child) => {
-            if (!child.isMesh || !child.geometry) return;
-            const geo = child.geometry;
-            geo.computeVertexNormals();
-            if (colorMode === 'vertex' && geo.attributes.color) {
-              // Convert sRGB vertex colors to linear so suit, skin & hair look vivid and true!
-              const colAttr = geo.attributes.color;
-              const tmp = new THREE.Color();
-              for (let i = 0; i < colAttr.count; i++) {
-                tmp.fromBufferAttribute(colAttr, i);
-                tmp.convertSRGBToLinear();
-                colAttr.setXYZ(i, tmp.r, tmp.g, tmp.b);
-              }
-              colAttr.needsUpdate = true;
-              child.material = new THREE.MeshStandardMaterial({
-                vertexColors: true,
-                roughness: 0.44,
-                metalness: 0.04,
-                envMapIntensity: 0.72
-              });
-            } else {
-              // Sculpted warm bridal porcelain-ivory satin finish
-              child.material = new THREE.MeshStandardMaterial({
-                color: new THREE.Color('#f6efe2'),
-                roughness: 0.36,
-                metalness: 0.08,
-                envMapIntensity: 0.9
-              });
-            }
-          });
-
-          wrapper.add(model);
-          wrapper.position.set(offsetX, 0, 0);
-          wrapper.rotation.y = faceAngleY;
-          coupleGroup.add(wrapper);
-          return wrapper;
-        }
-
-        function applyColorProjection(wrapper, imgUrl) {
-          const img = new Image();
-          img.crossOrigin = 'anonymous';
-          img.onload = () => {
-            const c = document.createElement('canvas');
-            c.width = img.naturalWidth;
-            c.height = img.naturalHeight;
-            const cx = c.getContext('2d');
-            cx.drawImage(img, 0, 0);
-            const data = cx.getImageData(0, 0, c.width, c.height).data;
-            const box = new THREE.Box3().setFromObject(wrapper);
-            const size = new THREE.Vector3();
-            box.getSize(size);
-            wrapper.traverse((child) => {
-              if (!child.isMesh || !child.geometry) return;
-              const geo = child.geometry;
-              const pos = geo.attributes.position;
-              const colors = new Float32Array(pos.count * 3);
-              const v = new THREE.Vector3();
-              for (let i = 0; i < pos.count; i++) {
-                v.fromBufferAttribute(pos, i).applyMatrix4(child.matrixWorld);
-                const u = clamp((v.x - box.min.x) / Math.max(0.01, size.x), 0, 0.999);
-                const vt = clamp(1 - (v.y - box.min.y) / Math.max(0.01, size.y), 0, 0.999);
-                const px = Math.floor(u * c.width);
-                const py = Math.floor(vt * c.height);
-                const idx = (py * c.width + px) * 4;
-                const r = data[idx], g = data[idx + 1], b = data[idx + 2];
-                // Ignore pure white background edge bleed -> warm ivory dress fallback
-                if (r > 244 && g > 244 && b > 244) {
-                  colors[i * 3] = 0.92;
-                  colors[i * 3 + 1] = 0.87;
-                  colors[i * 3 + 2] = 0.78;
-                } else {
-                  // Proper sRGB -> linear conversion so colors stay vivid & faithful!
-                  colors[i * 3] = Math.pow(r / 255, 2.2);
-                  colors[i * 3 + 1] = Math.pow(g / 255, 2.2);
-                  colors[i * 3 + 2] = Math.pow(b / 255, 2.2);
-                }
-              }
-              geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-              child.material = new THREE.MeshStandardMaterial({
-                vertexColors: true,
-                roughness: 0.42,
-                metalness: 0.04,
-                envMapIntensity: 0.75
-              });
-            });
-          };
-          img.src = imgUrl;
-        }
-
-        if (window.GLTFLoader) {
-          const loader = new window.GLTFLoader();
-          let loadedCount = 0;
-          function checkBothLoaded() {
-            loadedCount++;
-            if (loadedCount >= 2) {
-              glbLoaded = true;
-              if (coupleStageEl) coupleStageEl.style.display = 'none';
-            }
-          }
-          loader.load('./models/jefferson.glb', (gltf) => {
-            jeffModel = normalizeAndAdd(gltf, 2.35, -0.82, 0.34, 'vertex');
-            checkBothLoaded();
-          }, undefined, () => {});
-          loader.load('./models/beatriz.glb', (gltf) => {
-            biaModel = normalizeAndAdd(gltf, 2.22, 0.82, -0.34, 'ivory');
-            coupleGroup.updateMatrixWorld(true);
-            applyColorProjection(biaModel, './img/boneca-beatriz.jpg');
-            checkBothLoaded();
-          }, undefined, () => {});
-        }
-
         const clinkFlare = new THREE.Sprite(new THREE.SpriteMaterial({
           map: flareTex,
           color: 0xfff5d6,
@@ -3760,36 +3630,24 @@
             const coupleIn = smoothstep(0.24, 0.44, pp);
             const coupleOut = 1 - smoothstep(0.76, 0.96, pp);
             const coupleVis = coupleIn * coupleOut;
-            const onFinger = smoothstep(0.36, 0.56, pp) * (1 - smoothstep(0.74, 0.92, pp));
+            const onFinger = 0; // alianca proporcional: nunca gigante entre os bonecos
 
-            if (glbLoaded) {
-              coupleGroup.visible = coupleVis > 0.01;
-              if (coupleGroup.visible) {
-                const targetY = -1.05 + coupleVis * 0.95;
-                coupleGroup.position.set(0, targetY, 0.28);
-                const cs = (isMobile ? 0.72 : 0.98) * (0.78 + coupleVis * 0.22);
-                coupleGroup.scale.setScalar(cs);
-                coupleGroup.rotation.y = Math.sin(timeSec * 0.5) * 0.16 + pointerX * 0.42;
-                coupleGroup.rotation.x = -pointerY * 0.1;
-                if (jeffModel) jeffModel.rotation.y = 0.34 + Math.sin(timeSec * 0.65) * 0.08;
-                if (biaModel) biaModel.rotation.y = -0.34 - Math.sin(timeSec * 0.65) * 0.08;
-              }
-              if (coupleStageEl) coupleStageEl.style.opacity = '0';
-            } else if (coupleStageEl) {
-              coupleGroup.visible = false;
+            if (coupleStageEl) {
               coupleStageEl.style.opacity = coupleVis.toFixed(3);
-              const enterX = (1 - coupleVis) * 85;
-              const enterY = (1 - coupleVis) * 40;
-              const sc = 0.88 + coupleVis * 0.12;
+              const enterX = (1 - coupleVis) * 60;
+              const enterY = (1 - coupleVis) * 30;
+              const sc = 0.9 + coupleVis * 0.1;
               if (jeffImgEl) {
-                const jry = 10 * (1 - coupleVis) + pointerX * 11 + Math.sin(timeSec * 0.65) * 3;
-                const jrx = -pointerY * 5;
-                jeffImgEl.style.transform = 'translate3d(' + (-enterX).toFixed(1) + 'px,' + enterY.toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + jry.toFixed(2) + 'deg) rotateX(' + jrx.toFixed(2) + 'deg)';
+                const jry = 8 * (1 - coupleVis) + pointerX * 6 + Math.sin(timeSec * 0.65) * 2;
+                const jrx = -pointerY * 3;
+                const floatY = Math.sin(timeSec * 0.8) * 3;
+                jeffImgEl.style.transform = 'translate3d(' + (-enterX).toFixed(1) + 'px,' + (enterY + floatY).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + jry.toFixed(2) + 'deg) rotateX(' + jrx.toFixed(2) + 'deg)';
               }
               if (biaImgEl) {
-                const bry = -10 * (1 - coupleVis) + pointerX * 11 - Math.sin(timeSec * 0.65) * 3;
-                const brx = -pointerY * 5;
-                biaImgEl.style.transform = 'translate3d(' + enterX.toFixed(1) + 'px,' + enterY.toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + bry.toFixed(2) + 'deg) rotateX(' + brx.toFixed(2) + 'deg)';
+                const bry = -8 * (1 - coupleVis) + pointerX * 6 - Math.sin(timeSec * 0.65) * 2;
+                const brx = -pointerY * 3;
+                const floatY = Math.sin(timeSec * 0.8 + Math.PI) * 3;
+                biaImgEl.style.transform = 'translate3d(' + enterX.toFixed(1) + 'px,' + (enterY + floatY).toFixed(1) + 'px,0) scale(' + sc.toFixed(3) + ') rotateY(' + bry.toFixed(2) + 'deg) rotateX(' + brx.toFixed(2) + 'deg)';
               }
             }
 
@@ -3805,14 +3663,14 @@
 
             // Interpolate each ring smoothly: portal -> clink -> spin onto fingers -> back to linked pair!
             const spinBurst = Math.sin(clinkIn * Math.PI) * Math.PI * 2.2;
-            const fingerScale = 1 - onFinger * 0.86; // shrinks to realistic ring size on the figurine's finger!
+            const fingerScale = 1 - onFinger * 0.4; // reduz menos para alianças proporcionais
 
             const jWorldX = (isMobile ? -0.14 : -0.18);
             const bWorldX = (isMobile ? 0.14 : 0.18);
             const fingerWorldY = 0.04;
 
-            const r1BaseX = (-linkedSpread * pEase) * (1 - onFinger) + jWorldX * onFinger;
-            const r2BaseX = ((1 - pEase) * 3.6 + linkedSpread * pEase) * (1 - onFinger) + bWorldX * onFinger;
+            const r1BaseX = (-linkedSpread * pEase * 0.6) * (1 - onFinger) + jWorldX * onFinger;
+            const r2BaseX = ((1 - pEase) * 2.9 + linkedSpread * pEase * 0.6) * (1 - onFinger) + bWorldX * onFinger;
             const clinkPull = Math.exp(-Math.pow((pp - 0.28) / 0.09, 2));
 
             ring1.position.x = r1BaseX + clinkPull * (0.28 - r1BaseX) * 0.35;
@@ -3834,9 +3692,9 @@
             ringGroup.position.y += ((gy - pointerY * 0.18) * pEase * (1 - onFinger) - ringGroup.position.y) * 0.1;
             ringGroup.position.z += ((gz * pEase + onFinger * 0.45) - ringGroup.position.z) * 0.1;
 
-            const baseScale = isMobile ? 0.82 : 1.02;
-            const portalScale = isMobile ? 1.08 : 1.38;
-            const targetScale = portalScale * (1 - pEase) + (baseScale * (1 + dropArc * 0.28 - part * 0.12)) * pEase;
+            const baseScale = isMobile ? 0.4 : 0.5;
+            const portalScale = isMobile ? 0.5 : 0.6;
+            const targetScale = (portalScale * (1 - pEase) + (baseScale * (1 + dropArc * 0.28 - part * 0.12)) * pEase) * (1 - coupleVis * 0.72);
             const curS = ringGroup.scale.x + (targetScale - ringGroup.scale.x) * 0.12;
             ringGroup.scale.setScalar(curS);
 
@@ -3889,6 +3747,16 @@
         };
       }
 
+
+      // Prova visual: ?cena=bonecos abre direto no momento dos bonecos
+      if (location.search.indexOf('cena=bonecos') !== -1) {
+        window.addEventListener('load', function () {
+          setTimeout(function () {
+            var sp = document.getElementById('cena-portal-spacer');
+            if (sp) window.scrollTo(0, sp.offsetHeight * 0.55);
+          }, 350);
+        });
+      }
       measureLayout();
       let stage = window.THREE ? initThree() : null;
       if (!stage) {
