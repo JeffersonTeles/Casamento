@@ -4273,13 +4273,13 @@
         // ============================================================
         const REAL_CFG = {
           jeff: {
-            side: -1, url: './models/jefferson-real.glb',
+            side: -1, url: './models/jefferson-real.glb', tex: './models/jefferson-tex.webp',
             shoulder: [0.36, 0.42, 0.0], elbow: [0.50, 0.08, 0.02], wrist: [0.56, -0.10, 0.05],
             armRadius: 0.16, xGate: 0.30, skin: '#e9b18d', mirror: 1, handScale: 1.08,
             cuff: '#f7f2e8', shoulderRot: [ -0.25, 0, -0.70 ], elbowRot: [ -0.10, 0, 2.12 ]
           },
           bia: {
-            side: 1, url: './models/beatriz-real.glb',
+            side: 1, url: './models/beatriz-real.glb', tex: './models/beatriz-tex.webp',
             shoulder: [-0.32, 0.42, 0.0], elbow: [-0.40, 0.10, 0.03], wrist: [-0.20, -0.03, 0.17],
             armRadius: 0.12, xGate: -0.24, skin: '#f2c29c', mirror: -1, handScale: 1.0,
             cuff: '#dba641', shoulderRot: [ -0.30, 0, 0.45 ], elbowRot: [ -0.15, 0, 2.10 ]
@@ -4437,10 +4437,11 @@
               const srcMat = obj.material;
               // textura projetada ja vem sombreada do render aprovado:
               // material basico preserva a feicao exata (sem escurecer)
-              const mat = new THREE.MeshBasicMaterial({
-                map: srcMat && srcMat.map ? srcMat.map : null
-              });
-              if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
+              const tex = new THREE.TextureLoader().load(cfg.tex);
+              tex.colorSpace = THREE.SRGBColorSpace;
+              tex.anisotropy = 4;
+              tex.flipY = false;
+              const mat = new THREE.MeshBasicMaterial({ map: tex });
               obj.material = mat;
               obj.castShadow = true;
               obj.frustumCulled = false;
