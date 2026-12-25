@@ -335,12 +335,23 @@
     }
     /* Spacer that drives the real 3D ring portal choreography */
     #cena-portal-spacer {
-      height: 320svh;
+      height: 430svh;
       position: relative;
       z-index: 5;
       pointer-events: none;
     }
 
+    /* Golden flash that masks the pass-through-the-ring reset */
+    #portal-flash {
+      position: fixed;
+      inset: 0;
+      z-index: 7;
+      pointer-events: none;
+      opacity: 0;
+      background:
+        radial-gradient(circle at 50% 47%, rgba(255,248,224,0.98) 0%, rgba(246,212,136,0.82) 34%, rgba(201,169,110,0.34) 62%, rgba(201,169,110,0) 82%);
+      will-change: opacity;
+    }
     /* Confetti burst canvas */
     #confetti-canvas {
       position: fixed;
@@ -1868,6 +1879,7 @@
     <svg width="22" height="20" viewBox="0 0 24 22" fill="#c9a96e"><path d="M12 21C7 16.5 2 12.6 2 8.2 2 5 4.4 2.6 7.4 2.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.4 5.4 5.6 0 4.4-5 8.3-10 12.8z"/></svg>
   </div>
   <div id="scene-caption" aria-hidden="true"></div>
+  <div id="portal-flash" aria-hidden="true"></div>
 
   <!-- Soft radial wash -->
   <div class="stage-wash" aria-hidden="true"></div>
@@ -2291,13 +2303,15 @@
 
       // ============================================================
       // Cena scroll-driven das aliancas (scrub, reversivel):
-      //   0.00-0.26 aliancas vem de cantos opostos e batem no meio
-      //   0.26-0.34 rebote do encontro
-      //   0.34-0.46 cada alianca voa e ALINHA com o eixo do dedo anelar
-      //   0.46-0.60 DESLIZA pela ponta do dedo ate a base (entra no dedo)
-      //   0.60-0.70 assentada no dedo, bonecos reagem (pulinho/coracoes)
-      //   0.70-0.80 DESLIZA de volta pra fora do dedo
-      //   0.80-0.90 volta ao centro entrelacada
+      //   0.00-0.18 IMERSAO: aliancas entrelacadas no CENTRO expandem e a
+      //             camera atravessa o aro (flash dourado mascara a troca)
+      //   0.18-0.32 bonecos revelados; aliancas emergem, se aproximam e BATEM
+      //   0.32-0.38 rebote do encontro
+      //   0.38-0.47 cada alianca voa e ALINHA com o eixo do dedo anelar
+      //   0.47-0.64 DESLIZA pela ponta do dedo ate a base (entra no dedo)
+      //   0.64-0.72 assentada no dedo, bonecos reagem (pulinho/coracoes)
+      //   0.72-0.81 DESLIZA de volta pra fora do dedo
+      //   0.81-0.90 volta ao centro entrelacada
       //   0.90-1.00 cena se desfaz e o site continua normalmente
       // ============================================================
       function sceneProgress(scrollY) {
@@ -2306,18 +2320,18 @@
         const raw = clamp(scrollY / spacerH, 0, 1);
         if (!reducedMotion) return { raw: raw, pp: raw, spacerH: spacerH };
         // Reduced motion: cena estatica bonita (alianca no dedo), sem scrub animado
-        const pp = raw < 0.84 ? 0.66 : 0.66 + ((raw - 0.84) / 0.16) * 0.34;
+        const pp = raw < 0.84 ? 0.68 : 0.68 + ((raw - 0.84) / 0.16) * 0.32;
         return { raw: raw, pp: clamp(pp, 0, 1), spacerH: spacerH };
       }
 
       function couplePose(pp, timeSec) {
-        let enter = smoothstep(0.04, 0.24, pp);
+        let enter = smoothstep(0.15, 0.31, pp);
         const exitP = smoothstep(0.82, 0.96, pp);
         if (reducedMotion) enter = 1;
         const vis = enter * (1 - exitP);
-        const approach = smoothstep(0.34, 0.52, pp) * (1 - smoothstep(0.76, 0.88, pp));
-        const lean = smoothstep(0.18, 0.27, pp) * (1 - smoothstep(0.36, 0.54, pp));
-        const bounce = reducedMotion ? 0 : Math.sin(smoothstep(0.60, 0.74, pp) * Math.PI);
+        const approach = smoothstep(0.38, 0.55, pp) * (1 - smoothstep(0.77, 0.88, pp));
+        const lean = smoothstep(0.25, 0.33, pp) * (1 - smoothstep(0.40, 0.56, pp));
+        const bounce = reducedMotion ? 0 : Math.sin(smoothstep(0.64, 0.76, pp) * Math.PI);
         const floatJ = reducedMotion ? 0 : Math.sin(timeSec * 0.8) * 3;
         const floatB = reducedMotion ? 0 : Math.sin(timeSec * 0.8 + Math.PI) * 3;
         const baseSc = 0.92 + 0.08 * enter + approach * 0.045 + bounce * 0.028 - exitP * 0.05;
@@ -2406,41 +2420,52 @@
         const meetD = clamp(vw * 0.195, 66, 106);
         const alignD = clamp(vw * 0.078, 28, 38);
         const seatD = clamp(vw * 0.055, 20, 27) * (side > 0 ? 0.94 : 1);
-        const cornerD = meetD * 0.92;
-        const corner = side < 0 ? { x: 0.17, y: 0.19 } : { x: 0.83, y: 0.79 };
         const meet = { x: 0.5 + side * 0.098, y: 0.455 };
         const rebound = { x: 0.5 + side * 0.128, y: 0.432 };
         const center = { x: 0.5 + side * 0.055, y: 0.47 };
-        let fx, fy, diam;
-        if (pp < 0.26) {
-          const k = smoothstep(0.02, 0.26, pp);
-          fx = lerp(corner.x, meet.x, k);
-          fy = lerp(corner.y, meet.y, k) + (side < 0 ? -1 : 1) * Math.sin(k * Math.PI) * 0.045;
-          diam = lerp(cornerD, meetD, k);
-        } else if (pp < 0.34) {
-          const k = smoothstep(0.26, 0.34, pp);
+        // Abertura imersiva: par entrelacado no centro que expande ate a
+        // camera atravessar o aro (diametro final alem da diagonal da tela)
+        const portalStartD = clamp(vw * 0.66, 230, 360);
+        const portalEndD = Math.hypot(vw, vh) * 1.45;
+        let fx, fy, diam, zOff = 0.35;
+        if (pp < 0.18) {
+          const k = smoothstep(0.0, 0.18, pp);
+          const zoom = Math.pow(k, 1.5);
+          fx = 0.5 + side * 0.045 * (1 - zoom);
+          fy = lerp(0.47, 0.5, zoom);
+          diam = portalStartD * Math.pow(portalEndD / portalStartD, zoom) * (side > 0 ? 0.93 : 1);
+          zOff = side < 0 ? 0.55 : 0.12;
+        } else if (pp < 0.32) {
+          // Emergem do flash ja separadas e se aproximam ate BATER no meio
+          const k = smoothstep(0.18, 0.32, pp);
+          const emerge = { x: 0.5 + side * 0.21, y: 0.40 };
+          fx = lerp(emerge.x, meet.x, k);
+          fy = lerp(emerge.y, meet.y, k) + Math.sin(k * Math.PI) * 0.02;
+          diam = lerp(meetD * 0.62, meetD, k);
+        } else if (pp < 0.38) {
+          const k = smoothstep(0.32, 0.38, pp);
           fx = lerp(meet.x, rebound.x, k);
           fy = lerp(meet.y, rebound.y, k);
           diam = lerp(meetD, meetD * 0.96, k);
-        } else if (pp < 0.44) {
+        } else if (pp < 0.47) {
           // Voa e alinha com o eixo do dedo, parada fora da ponta
-          const k = smoothstep(0.34, 0.44, pp);
+          const k = smoothstep(0.38, 0.47, pp);
           fx = lerp(rebound.x, finger.pre.fx, k);
           fy = lerp(rebound.y, finger.pre.fy, k) - Math.sin(k * Math.PI) * 0.055;
           diam = lerp(meetD * 0.96, alignD, k);
-        } else if (pp < 0.62) {
+        } else if (pp < 0.64) {
           // DESLIZA pelo dedo: ponta -> base, encolhendo ate o diametro do dedo
-          const k = smoothstep(0.44, 0.62, pp);
+          const k = smoothstep(0.47, 0.64, pp);
           fx = lerp(finger.pre.fx, finger.seat.fx, k);
           fy = lerp(finger.pre.fy, finger.seat.fy, k);
           diam = lerp(alignD, seatD, smoothstep(0.25, 1, k));
-        } else if (pp < 0.71) {
+        } else if (pp < 0.72) {
           fx = finger.seat.fx;
           fy = finger.seat.fy;
-          diam = seatD * (1 + Math.sin(smoothstep(0.62, 0.71, pp) * Math.PI) * 0.05);
+          diam = seatD * (1 + Math.sin(smoothstep(0.64, 0.72, pp) * Math.PI) * 0.05);
         } else if (pp < 0.81) {
           // DESLIZA de volta pra fora do dedo, pelo mesmo eixo
-          const k = smoothstep(0.71, 0.81, pp);
+          const k = smoothstep(0.72, 0.81, pp);
           fx = lerp(finger.seat.fx, finger.pre.fx, k);
           fy = lerp(finger.seat.fy, finger.pre.fy, k);
           diam = lerp(seatD, alignD, k);
@@ -2452,13 +2477,13 @@
         } else {
           fx = center.x; fy = center.y; diam = meetD * 0.82;
         }
-        const fingerBlend = smoothstep(0.36, 0.45, pp) * (1 - smoothstep(0.80, 0.87, pp));
-        const arcOp = smoothstep(0.45, 0.52, pp) * (1 - smoothstep(0.76, 0.82, pp));
+        const fingerBlend = smoothstep(0.40, 0.48, pp) * (1 - smoothstep(0.80, 0.87, pp));
+        const arcOp = smoothstep(0.48, 0.55, pp) * (1 - smoothstep(0.77, 0.83, pp));
         // Inclinacao do eixo maior da alianca (perpendicular ao dedo), em radianos de tela
         const ax = (finger.seat.fx - finger.tip.fx) * vw;
         const ay = (finger.seat.fy - finger.tip.fy) * vh;
         const tilt = Math.atan2(ax, -ay);
-        return { fx: fx, fy: fy, diam: diam, fingerBlend: fingerBlend, arcOp: arcOp, tilt: tilt };
+        return { fx: fx, fy: fy, diam: diam, zOff: zOff, fingerBlend: fingerBlend, arcOp: arcOp, tilt: tilt };
       }
 
       // Mao estendida de cada boneco em fracao da tela (segue a pose)
@@ -3366,13 +3391,22 @@
         const pp = scene.pp;
         window.__cinemaScenePP = pp;
         if (ringPortal) {
-          const op = clamp(1 - smoothstep(0.01, 0.15, scene.raw), 0, 1);
+          // Monograma dentro do aro: cresce junto com o zoom e some ao atravessar
+          const zoomK = smoothstep(0.0, 0.18, pp);
+          const op = clamp(1 - smoothstep(0.07, 0.16, pp), 0, 1);
           ringPortal.style.opacity = op.toFixed(3);
-          ringPortal.style.transform = 'scale(' + (1 + scene.raw * 0.35).toFixed(3) + ')';
-          ringPortal.classList.toggle('is-gone', scene.raw >= 0.16);
+          ringPortal.style.transform = 'scale(' + (1 + zoomK * 1.9).toFixed(3) + ')';
+          ringPortal.classList.toggle('is-gone', pp >= 0.17);
           if (portalCue) {
-            portalCue.style.opacity = String(clamp(1 - scene.raw * 14, 0, 1));
+            portalCue.style.opacity = String(clamp(1 - pp * 16, 0, 1));
           }
+        }
+        const portalFlashEl = document.getElementById('portal-flash');
+        if (portalFlashEl) {
+          const flashOp = reducedMotion ? 0
+            : smoothstep(0.145, 0.185, pp) * (1 - smoothstep(0.20, 0.27, pp));
+          portalFlashEl.style.opacity = (flashOp * 0.92).toFixed(3);
+          portalFlashEl.style.visibility = flashOp < 0.01 ? 'hidden' : 'visible';
         }
         const poseNow = applyCouplePose(pp, timeSec || 0);
         const stageCanvasEl = document.getElementById('stage-3d');
@@ -3381,7 +3415,7 @@
         // Oclusao do dedo + arco frontal: a alianca passa atras do dedo e o
         // arco redesenha a faixa por cima dele (entra/sai do dedo de verdade)
         const occEl = document.getElementById('finger-occlusion');
-        const occOp = poseNow.vis * smoothstep(0.42, 0.49, pp) * (1 - smoothstep(0.79, 0.85, pp));
+        const occOp = poseNow.vis * smoothstep(0.45, 0.52, pp) * (1 - smoothstep(0.79, 0.85, pp));
         if (occEl) {
           occEl.style.opacity = occOp.toFixed(3);
           occEl.style.visibility = occOp < 0.01 ? 'hidden' : 'visible';
@@ -3433,10 +3467,10 @@
         if (sceneCaptionEl) {
           let text = '';
           if (reducedMotion) text = 'Jefferson & Beatriz — uma mesma promessa';
-          else if (pp < 0.22) text = 'Role e veja as alianças se encontrarem';
-          else if (pp < 0.34) text = 'Um encontro, uma promessa';
-          else if (pp < 0.44) text = 'E elas encontram o dedo de cada um';
-          else if (pp < 0.71) text = 'E entram no dedo de cada um';
+          else if (pp < 0.18) text = 'Role e atravesse a aliança';
+          else if (pp < 0.38) text = 'Um encontro, uma promessa';
+          else if (pp < 0.47) text = 'E elas encontram o dedo de cada um';
+          else if (pp < 0.72) text = 'E entram no dedo de cada um';
           else text = '';
           if (text !== lastCaptionText) {
             lastCaptionText = text;
@@ -3444,14 +3478,14 @@
           }
           const capOp = reducedMotion
             ? clamp(1 - smoothstep(0.86, 0.96, scene.raw), 0, 1)
-            : smoothstep(0.06, 0.10, pp) * (1 - smoothstep(0.72, 0.80, pp));
+            : smoothstep(0.03, 0.07, pp) * (1 - smoothstep(0.73, 0.81, pp));
           sceneCaptionEl.style.opacity = capOp.toFixed(3);
           sceneCaptionEl.style.transform = 'translateX(-50%) translateY(' + ((1 - capOp) * 8).toFixed(1) + 'px)';
         }
         if (sceneHeartsEl) {
-          const heartIn = smoothstep(0.60, 0.68, pp);
-          const heartOp = heartIn * (1 - smoothstep(0.72, 0.84, pp));
-          const rise = smoothstep(0.60, 0.84, pp);
+          const heartIn = smoothstep(0.64, 0.71, pp);
+          const heartOp = heartIn * (1 - smoothstep(0.74, 0.85, pp));
+          const rise = smoothstep(0.64, 0.85, pp);
           sceneHeartsEl.style.opacity = heartOp.toFixed(3);
           sceneHeartsEl.style.transform =
             'translate(-50%,' + (-26 * rise).toFixed(1) + 'px) scale(' + (0.82 + 0.28 * heartIn).toFixed(3) + ')';
@@ -4012,7 +4046,7 @@
               gy = gy * (1 - openBlend) + (-0.22 + Math.sin(timeSec * 0.75) * 0.1) * openBlend;
             }
 
-            // Cena scroll-driven: cantos -> batem no meio -> dedo -> saem -> centro
+            // Cena scroll-driven: centro imersivo -> batem -> dedo -> saem -> centro
             const sceneProg = sceneProgress(smoothScroll);
             const pp = sceneProg.pp;
             const nb = smoothstep(0.88, 0.98, pp); // blend p/ coreografia normal do site
@@ -4033,19 +4067,22 @@
             const part = smoothstep(0.42, 0.6, t) * (1 - smoothstep(0.82, 0.95, t));
             const linkedSpread = 0.62 + part * 1.45;
 
-            const flyWobble = reducedMotion ? 0 : Math.sin(pp * 26) * 0.55 * (1 - smoothstep(0.18, 0.27, pp));
+            const flyWobble = reducedMotion ? 0 : Math.sin(pp * 26) * 0.55 * smoothstep(0.18, 0.24, pp) * (1 - smoothstep(0.26, 0.33, pp));
 
             function placeRing(ring, side, finger, radius, normalLocal, normalRot) {
               const sc = ringSceneState(pp, side, finger, metrics.vw, metrics.vh);
               const w = toWorld(sc.fx, sc.fy);
               ring.position.x = lerp(w.x, normalLocal.x, nb);
               ring.position.y = lerp(w.y, normalLocal.y, nb);
-              ring.position.z = lerp(0.35, 0, nb);
+              ring.position.z = lerp(sc.zOff, 0, nb);
               ring.scale.setScalar(lerp(pxScale(sc.diam, radius), 1, nb));
               // No dedo: plano da alianca perpendicular ao eixo do dedo
-              const sceneRotX = 0.16 + sc.fingerBlend * 1.02;
-              const sceneRotY = flyWobble * (side < 0 ? 1 : -1) + side * sc.fingerBlend * 0.16;
-              const flyRotZ = side * -0.28 * (1 - smoothstep(0.05, 0.26, pp));
+              const portalK = 1 - smoothstep(0.14, 0.22, pp);
+              const sceneRotX = lerp(0.16, 0.05, portalK) + sc.fingerBlend * 1.02;
+              const sceneRotY = flyWobble * (side < 0 ? 1 : -1) + side * sc.fingerBlend * 0.16
+                + side * 0.34 * portalK;
+              const flyRotZ = side * -0.28 * smoothstep(0.18, 0.26, pp) * (1 - smoothstep(0.26, 0.34, pp))
+                + side * 0.10 * portalK;
               const sceneRotZ = lerp(flyRotZ, -sc.tilt, sc.fingerBlend);
               ring.rotation.x = lerp(sceneRotX, normalRot.x, nb);
               ring.rotation.y = lerp(sceneRotY, normalRot.y, nb);
@@ -4060,9 +4097,9 @@
               { x: 0.24, y: Math.PI * 0.45 - dropArc * 0.12, z: -0.1 - (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
 
             // Brilho do encontro (batida) e do momento em que entra no dedo
-            const clinkPeak = Math.exp(-Math.pow((pp - 0.26) / 0.03, 2));
-            const fingerPeak = Math.exp(-Math.pow((pp - 0.62) / 0.025, 2)) * 0.55;
-            const flareW = toWorld(0.5, pp < 0.45 ? 0.455 : 0.42);
+            const clinkPeak = Math.exp(-Math.pow((pp - 0.32) / 0.03, 2));
+            const fingerPeak = Math.exp(-Math.pow((pp - 0.64) / 0.025, 2)) * 0.55;
+            const flareW = toWorld(0.5, pp < 0.48 ? 0.455 : 0.42);
             clinkFlare.position.set(flareW.x, flareW.y, 0.6);
             clinkFlare.material.opacity = reducedMotion ? 0 : Math.max(clinkPeak, fingerPeak) * 0.95;
             const cfs = 0.35 + Math.max(clinkPeak, fingerPeak) * 1.05;
@@ -4128,7 +4165,7 @@
       // Prova visual: ?cena=bonecos ou ?pp=0.26 abre direto num estagio da cena
       (function () {
         var m = location.search.match(/[?&]pp=([0-9.]+)/);
-        var target = m ? parseFloat(m[1]) : (location.search.indexOf('cena=bonecos') !== -1 ? 0.62 : null);
+        var target = m ? parseFloat(m[1]) : (location.search.indexOf('cena=bonecos') !== -1 ? 0.68 : null);
         if (target === null || isNaN(target)) return;
         window.addEventListener('load', function () {
           setTimeout(function () {

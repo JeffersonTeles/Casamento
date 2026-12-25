@@ -88,6 +88,154 @@
     @media (max-width: 640px) {
       .font-titulo { font-size: 2.25rem !important; line-height: 1.1 !important; }
     }
+
+    /* ===== Cofre de presentes (abertura premium) ===== */
+    .vault-wrap { margin-top: 2.25rem; }
+    .vault {
+      position: relative;
+      height: 348px;
+      border-radius: 2rem;
+      overflow: hidden;
+      cursor: pointer;
+      perspective: 1100px;
+      background:
+        radial-gradient(120% 90% at 50% 0%, rgba(201,169,110,.28) 0%, rgba(201,169,110,0) 55%),
+        linear-gradient(160deg, #2b2135 0%, #1a1a2e 52%, #241a2e 100%);
+      border: 1px solid rgba(201,169,110,.45);
+      box-shadow: 0 30px 60px -18px rgba(26,26,46,.45), inset 0 1px 0 rgba(255,240,200,.25);
+      -webkit-tap-highlight-color: transparent;
+    }
+    .vault:focus-visible { outline: 3px solid rgba(201,169,110,.8); outline-offset: 3px; }
+    .vault-glow {
+      position: absolute; inset: 0; opacity: 0;
+      background: radial-gradient(circle at 50% 52%, rgba(255,226,160,.95) 0%, rgba(246,212,136,.55) 32%, rgba(201,169,110,0) 68%);
+      transition: opacity 1.5s ease .35s;
+    }
+    .vault.is-open .vault-glow { opacity: .9; }
+    .vault-rays {
+      position: absolute; left: 50%; top: 52%;
+      width: 620px; height: 620px; margin: -310px 0 0 -310px;
+      border-radius: 50%;
+      background: repeating-conic-gradient(from 0deg, rgba(246,212,136,.20) 0deg 7deg, rgba(246,212,136,0) 7deg 16deg);
+      -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+              mask-image: radial-gradient(circle, #000 0%, transparent 68%);
+      opacity: 0; transform: scale(.55) rotate(0deg);
+      transition: opacity 1.6s ease .3s, transform 2.2s cubic-bezier(.22,1,.36,1) .3s;
+      pointer-events: none;
+    }
+    .vault.is-open .vault-rays { opacity: 1; transform: scale(1) rotate(26deg); }
+    .vault-interior {
+      position: absolute; inset: 0; z-index: 2;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; padding: 1.25rem;
+      opacity: 0; transform: scale(.92) translateY(14px);
+      transition: opacity .9s ease .75s, transform 1.1s cubic-bezier(.22,1,.36,1) .75s;
+      pointer-events: none;
+    }
+    .vault.is-open .vault-interior { opacity: 1; transform: scale(1) translate(40px, 0); }
+    .vault-eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: .32em; text-transform: uppercase; color: #e8cfa0; }
+    .vault-title { font-family: 'Cormorant Garamond', Georgia, serif; font-size: clamp(1.42rem, 5.6vw, 2.4rem); font-weight: 700; color: #fff8e6; line-height: 1.08; margin-top: .35rem; text-shadow: 0 2px 22px rgba(0,0,0,.45); }
+    .vault-stats { display: flex; gap: .45rem; margin-top: 1rem; width: min(264px, 76%); justify-content: center; }
+    .vault-stat {
+      background: rgba(255,248,230,.12); border: 1px solid rgba(246,212,136,.45);
+      backdrop-filter: blur(6px); border-radius: 1rem; padding: .5rem .35rem; flex: 1 1 0; min-width: 0;
+    }
+    .vault-stat b { display: block; font-size: 1.25rem; color: #fff3d6; line-height: 1.1; }
+    .vault-stat span { display:block; font-size: .52rem; font-weight: 700; letter-spacing: .03em; overflow-wrap: anywhere; text-transform: uppercase; color: #e8cfa0; }
+    .vault-progress { width: min(264px, 76%); margin-top: 1.05rem; }
+    .vault-progress-track { height: 8px; border-radius: 999px; background: rgba(255,248,230,.18); overflow: hidden; border: 1px solid rgba(246,212,136,.35); }
+    #global-progress-bar { height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #b59254, #f6d488, #fff0c4); transition: width 1.4s cubic-bezier(.22,1,.36,1) .9s; }
+    .vault-progress-label { margin-top: .45rem; font-size: .72rem; font-weight: 700; color: #f3e3bc; letter-spacing: .06em; }
+    .vault-cta {
+      margin-top: 1rem; display: inline-flex; align-items: center; gap: .45rem;
+      background: linear-gradient(135deg, #f6d488, #c9a96e); color: #2b2135;
+      font-size: .78rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+      padding: .68rem 1.3rem; border-radius: 999px; box-shadow: 0 12px 28px -8px rgba(201,169,110,.8);
+    }
+    .vault-door {
+      position: absolute; left: 50%; top: 52%; z-index: 3;
+      width: min(66vw, 272px); aspect-ratio: 1;
+      margin-left: calc(min(66vw, 272px) / -2); margin-top: calc(min(66vw, 272px) / -2);
+      border-radius: 50%;
+      background:
+        radial-gradient(circle at 34% 30%, rgba(255,246,220,.9) 0%, rgba(246,212,136,.55) 26%, rgba(201,169,110,.18) 52%, rgba(0,0,0,0) 72%),
+        conic-gradient(from 210deg, #8a6428, #e8cfa0, #b59254, #f6d488, #8a6428, #d9b877, #8a6428);
+      border: 3px solid rgba(90,64,24,.75);
+      box-shadow: 0 34px 60px -14px rgba(0,0,0,.65), inset 0 0 0 10px rgba(90,64,24,.35), inset 0 0 44px rgba(90,64,24,.55);
+      transform-origin: 8% 50%;
+      transform: rotateY(0deg);
+      transition: transform 1.55s cubic-bezier(.6,.02,.24,1) .45s;
+      will-change: transform;
+    }
+    .vault.is-open .vault-door { transform: rotateY(-118deg) translateX(-10%); }
+    .vault-door::before {
+      content: ''; position: absolute; inset: 7.5%; border-radius: 50%;
+      border: 2px solid rgba(90,64,24,.55);
+      background: radial-gradient(circle at 50% 42%, rgba(255,240,200,.35), rgba(90,64,24,.28) 78%);
+      box-shadow: inset 0 0 30px rgba(90,64,24,.5);
+    }
+    .vault-bolts { position: absolute; inset: 3.2%; border-radius: 50%; }
+    .vault-bolts i {
+      position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 32%, #fff3d6, #b59254 62%, #6e4f1c);
+      box-shadow: 0 1px 3px rgba(0,0,0,.55);
+      transform: rotate(calc(var(--a) * 1deg)) translateY(calc(min(66vw, 272px) * -0.455));
+    }
+    .vault-wheel {
+      position: absolute; inset: 24%; z-index: 2;
+      transition: transform 1.15s cubic-bezier(.6,.02,.24,1);
+      filter: drop-shadow(0 4px 8px rgba(60,42,12,.6));
+    }
+    .vault.is-open .vault-wheel { transform: rotate(165deg); }
+    .vault-mono {
+      position: absolute; left: 50%; top: 50%; z-index: 3;
+      transform: translate(-50%, -50%);
+      font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700;
+      font-size: 1.35rem; color: #4a3512; letter-spacing: .04em;
+      text-shadow: 0 1px 0 rgba(255,240,200,.8);
+    }
+    .vault-spark { position: absolute; z-index: 4; width: 6px; height: 6px; border-radius: 50%; background: #ffe9b0; opacity: 0; pointer-events: none; box-shadow: 0 0 12px 3px rgba(246,212,136,.85); }
+    .vault.is-open .vault-spark { animation: vaultSpark 2.6s ease-out .8s infinite; }
+    @keyframes vaultSpark {
+      0% { opacity: 0; transform: translateY(16px) scale(.5); }
+      28% { opacity: 1; }
+      100% { opacity: 0; transform: translateY(-92px) scale(1.15); }
+    }
+    .vault-hint { text-align: center; margin-top: .8rem; font-size: .72rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: #b59254; transition: opacity .5s ease; }
+    .vault-wrap.is-open .vault-hint { opacity: .55; }
+
+    /* Cards revelados em cascata saindo do cofre */
+    @keyframes vaultCardIn {
+      from { opacity: 0; transform: translateY(38px) scale(.96) rotateX(7deg); }
+      to { opacity: 1; transform: translateY(0) scale(1) rotateX(0deg); }
+    }
+    .gift-card-vault {
+      animation: vaultCardIn .75s cubic-bezier(.22,1,.36,1) both;
+      animation-delay: calc(var(--d, 0) * 70ms);
+      transition: transform .45s cubic-bezier(.22,1,.36,1), box-shadow .45s ease;
+      will-change: transform;
+    }
+    .gift-card-vault::after {
+      content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none;
+      background: linear-gradient(115deg, transparent 32%, rgba(255,240,200,.38) 50%, transparent 68%);
+      transform: translateX(-130%);
+      transition: transform .9s ease;
+    }
+    .gift-card-vault:hover, .gift-card-vault:focus-within { transform: translateY(-6px); }
+    .gift-card-vault:hover::after, .gift-card-vault:focus-within::after { transform: translateX(130%); }
+    .gift-status-pill { display: inline-flex; align-self: flex-start; align-items: center; gap: .4rem; font-size: .68rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: .32rem .65rem; border-radius: 999px; margin-bottom: .7rem; }
+    .gift-status-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .gift-status--precisamos { background: rgba(114,47,55,.09); color: #722f37; }
+    .gift-status--possivel { background: rgba(245,158,11,.14); color: #b45309; }
+    .gift-status--temos { background: rgba(5,150,105,.12); color: #047857; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .vault-door, .vault-wheel, .vault-interior, .vault-glow, .vault-rays, #global-progress-bar { transition: none !important; }
+      .vault.is-open .vault-spark { animation: none; }
+      .gift-card-vault { animation: none; }
+      .gift-card-vault::after { display: none; }
+    }
   </style>
   </head>
 
@@ -196,6 +344,49 @@
       </div>
     </section>
 
+
+    <!-- Cofre de presentes: abre com luz dourada e revela o resumo da lista -->
+    <section class="vault-wrap reveal active" id="vault-wrap" aria-label="Cofre de presentes">
+      <div class="vault" id="gift-vault" role="button" tabindex="0" aria-expanded="false" aria-label="Abrir o cofre de presentes">
+        <div class="vault-glow" aria-hidden="true"></div>
+        <div class="vault-rays" aria-hidden="true"></div>
+        <div class="vault-interior">
+          <span class="vault-eyebrow">Cofre do nosso lar</span>
+          <h2 class="vault-title">Um tesouro para<br/>começar a vida a dois</h2>
+          <div class="vault-stats" aria-live="polite">
+            <div class="vault-stat"><b id="vault-total">–</b><span>presentes</span></div>
+            <div class="vault-stat"><b id="vault-gifted">–</b><span>já presenteados</span></div>
+            <div class="vault-stat"><b id="vault-available">–</b><span>disponíveis</span></div>
+          </div>
+          <div class="vault-progress" aria-hidden="true">
+            <div class="vault-progress-track"><div id="global-progress-bar"></div></div>
+            <p class="vault-progress-label"><span id="global-progress-text">0%</span> da lista já foi presenteada</p>
+          </div>
+          <span class="vault-cta">Ver os presentes
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+          </span>
+        </div>
+        <div class="vault-door" aria-hidden="true">
+          <div class="vault-bolts"><i style="--a:0"></i><i style="--a:45"></i><i style="--a:90"></i><i style="--a:135"></i><i style="--a:180"></i><i style="--a:225"></i><i style="--a:270"></i><i style="--a:315"></i></div>
+          <svg class="vault-wheel" viewBox="0 0 100 100" fill="none" aria-hidden="true">
+            <circle cx="50" cy="50" r="40" stroke="#6e4f1c" stroke-width="6"/>
+            <circle cx="50" cy="50" r="40" stroke="#f6d488" stroke-width="2.4" stroke-dasharray="60 192" stroke-linecap="round"/>
+            <g stroke="#6e4f1c" stroke-width="7" stroke-linecap="round">
+              <line x1="50" y1="50" x2="50" y2="13"/><line x1="50" y1="50" x2="82" y2="68"/><line x1="50" y1="50" x2="18" y2="68"/>
+            </g>
+            <g fill="#8a6428"><circle cx="50" cy="13" r="6"/><circle cx="82" cy="68" r="6"/><circle cx="18" cy="68" r="6"/></g>
+            <circle cx="50" cy="50" r="13" fill="#b59254" stroke="#6e4f1c" stroke-width="3"/>
+          </svg>
+          <span class="vault-mono">B &amp; J</span>
+        </div>
+        <span class="vault-spark" style="left:38%;top:62%" aria-hidden="true"></span>
+        <span class="vault-spark" style="left:52%;top:66%;animation-delay:1.15s" aria-hidden="true"></span>
+        <span class="vault-spark" style="left:63%;top:60%;animation-delay:1.5s" aria-hidden="true"></span>
+        <span class="vault-spark" style="left:46%;top:70%;animation-delay:1.85s" aria-hidden="true"></span>
+      </div>
+      <p class="vault-hint" id="vault-hint">Toque no cofre para abrir</p>
+    </section>
+
     <!-- Botao para o Mural de Mensagens (acessa #mural-section) -->
     <div class="mt-8 flex items-center justify-center">
       <a href="#mural-section" class="inline-flex items-center gap-2 bg-white border-2 border-vinho/15 text-vinho px-5 py-2.5 rounded-full text-xs font-bold hover:bg-vinho/5 hover:scale-[1.02] transition-all">
@@ -264,7 +455,7 @@
     </section>
 
     <!-- Vitrine de Itens de Presentes -->
-    <section class="reveal active mt-8">
+    <section class="reveal active mt-8" id="gifts-vitrine">
       <div id="gifts-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
 <!-- Carregando skeleton melhorado (Dica 22) -->
 <div class="col-span-full py-12 text-center text-zinc-400">
@@ -859,8 +1050,13 @@ async function loadGifts() {
           </div>
         `;
 
+        const statusPill = isGifted
+          ? '<span class="gift-status-pill gift-status--temos"><i></i>Já temos</span>'
+          : isPromised
+            ? '<span class="gift-status-pill gift-status--possivel"><i></i>Prometido</span>'
+            : '<span class="gift-status-pill gift-status--precisamos"><i></i>Precisamos</span>';
         html += `
-          <article class="premium-glass rounded-3xl overflow-hidden flex flex-col justify-between border border-slate-100 transition-all hover:shadow-xl relative group">
+          <article class="premium-glass gift-card-vault rounded-3xl overflow-hidden flex flex-col justify-between border border-slate-100 hover:shadow-xl relative group" style="--d:${Math.min(index, 11)}">
             <div class="relative h-48 w-full bg-slate-100 overflow-hidden">
               <img src="${escapeAttr(img)}" alt="${escapeHTML(item.name)}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1513151233558-d860c5398176?w=600&auto=format&fit=crop&q=80'" />
               ${giftedBadge}
@@ -875,6 +1071,7 @@ async function loadGifts() {
                 ${item.notes ? `<p class="text-xs text-zinc-500 line-clamp-2 mb-3 leading-relaxed">${escapeHTML(item.notes)}</p>` : '<div class="mb-3"></div>'}
               </div>
 
+              ${statusPill}
               <div class="pt-2 border-t border-slate-100/80 mb-4 flex items-baseline justify-between">
                 <span class="text-[0.75rem] uppercase font-bold text-zinc-400">${item.is_custom_price ? 'Contribuição:' : 'Valor sugerido:'}</span>
                 <span class="text-base font-bold text-vinho">${priceFormatted}</span>
@@ -905,6 +1102,12 @@ async function loadGifts() {
       if (progressBar) progressBar.style.width = `${progressPercent}%`;
       if (progressText) progressText.textContent = `${progressPercent}%`;
       if (totalArrecadadoSpan) totalArrecadadoSpan.textContent = formatCurrencyBRL(totalArrecadado);
+      const vaultTotal = document.getElementById('vault-total');
+      const vaultGifted = document.getElementById('vault-gifted');
+      const vaultAvailable = document.getElementById('vault-available');
+      if (vaultTotal) vaultTotal.textContent = totalItens;
+      if (vaultGifted) vaultGifted.textContent = giftedCount;
+      if (vaultAvailable) vaultAvailable.textContent = Math.max(0, totalItens - giftedCount);
 
       updateGiftsCountLabel(filtered);
     }
@@ -1570,8 +1773,55 @@ function escapeAttr(str) {
       return 'Agora mesmo';
     }
 
+
+    // Cofre de presentes: volante gira, porta abre em 3D, luz dourada revela o resumo.
+    // Abre sozinho ao entrar na tela; toque alterna / rola ate a vitrine quando aberto.
+    function initGiftVault() {
+      const vault = document.getElementById('gift-vault');
+      const wrap = document.getElementById('vault-wrap');
+      const hint = document.getElementById('vault-hint');
+      if (!vault) return;
+      const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const params = new URLSearchParams(window.location.search);
+      const forced = params.get('cofre'); // prova visual: ?cofre=fechado | aberto
+      let openedOnce = false;
+      function setOpen(open) {
+        vault.classList.toggle('is-open', open);
+        if (wrap) wrap.classList.toggle('is-open', open);
+        vault.setAttribute('aria-expanded', String(open));
+        vault.setAttribute('aria-label', open ? 'Ver os presentes da lista' : 'Abrir o cofre de presentes');
+        if (hint) hint.textContent = open ? 'Toque de novo para ver os presentes' : 'Toque no cofre para abrir';
+        if (open) openedOnce = true;
+      }
+      function toggle() {
+        if (!vault.classList.contains('is-open')) { setOpen(true); return; }
+        const vitrine = document.getElementById('gifts-vitrine');
+        if (vitrine) vitrine.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
+      vault.addEventListener('click', toggle);
+      vault.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+      });
+      if (forced === 'aberto' || reduced) { setOpen(true); return; }
+      if (forced === 'fechado') return;
+      if ('IntersectionObserver' in window) {
+        const io = new IntersectionObserver((entries) => {
+          entries.forEach((en) => {
+            if (en.isIntersecting && !openedOnce) {
+              setTimeout(() => { if (!openedOnce) setOpen(true); }, 650);
+              io.disconnect();
+            }
+          });
+        }, { threshold: 0.35 });
+        io.observe(vault);
+      } else {
+        setTimeout(() => setOpen(true), 900);
+      }
+    }
+
     // Inicialização da Página
     document.addEventListener('DOMContentLoaded', () => {
+      initGiftVault();
       // Se acessou direto com #mural-section, garante que a secao nao fique escondida
       // (ela tem class='hidden' que so e removida quando carrega as mensagens via fetch)
       const hash = window.location.hash;
