@@ -162,6 +162,39 @@
       filter: contrast(1.1) saturate(1.2) drop-shadow(0 20px 30px rgba(26, 26, 46, 0.22));
     }
 
+    /* Finger occlusion: clipped copy of each figurine (ring finger only)
+       above the WebGL rings, so the band passes BEHIND the finger;
+       the DOM front arc then redraws the band segment across the finger. */
+    #finger-occlusion {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      opacity: 0;
+      will-change: opacity;
+    }
+    #finger-occlusion img {
+      position: absolute;
+      margin: 0;
+      object-fit: fill;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: contrast(1.08) saturate(1.15);
+      will-change: transform;
+    }
+    #jeff-finger-img { clip-path: polygon(7.6% 53.4%, 12.9% 52.7%, 14.4% 55.6%, 12.6% 58.4%, 9.1% 58.7%, 7.1% 56.1%); }
+    #bia-finger-img { clip-path: polygon(75.8% 49.2%, 81.6% 48.7%, 83.2% 52.1%, 80.6% 53.9%, 76.9% 53.2%, 75.3% 51.2%); }
+    .finger-front-arc {
+      position: fixed;
+      left: 0;
+      top: 0;
+      z-index: 6;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 1px 2px rgba(120, 84, 20, 0.45));
+    }
+
     /* Soft atmospheric wash so text stays crisp over 3D objects */
     .stage-wash {
       position: fixed;
@@ -1800,6 +1833,34 @@
     <img src="./img/boneca-beatriz.webp" id="bia-3d-img" class="solo-figurine" alt="Boneca 3D de Beatriz" loading="eager" />
   </div>
 
+  <!-- Ring-finger occlusion + front band arc (ring slips ONTO the finger) -->
+  <div id="finger-occlusion" aria-hidden="true">
+    <img src="./img/boneco-jefferson.webp" id="jeff-finger-img" alt="" loading="eager" />
+    <img src="./img/boneca-beatriz.webp" id="bia-finger-img" alt="" loading="eager" />
+  </div>
+  <svg class="finger-front-arc" id="jeff-front-arc" viewBox="0 0 100 62" aria-hidden="true">
+    <defs>
+      <linearGradient id="goldArcJeff" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f6d488"/><stop offset="0.45" stop-color="#dba641"/>
+        <stop offset="0.75" stop-color="#fff0c4"/><stop offset="1" stop-color="#b97f24"/>
+      </linearGradient>
+      <clipPath id="arcClipJeff"><rect x="27" y="0" width="46" height="62"/></clipPath>
+    </defs>
+    <ellipse cx="50" cy="31" rx="44" ry="25" fill="none" stroke="url(#goldArcJeff)" stroke-width="16"
+             stroke-dasharray="138 138" stroke-dashoffset="-69" clip-path="url(#arcClipJeff)"/>
+  </svg>
+  <svg class="finger-front-arc" id="bia-front-arc" viewBox="0 0 100 62" aria-hidden="true">
+    <defs>
+      <linearGradient id="goldArcBia" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#ffe9b0"/><stop offset="0.45" stop-color="#f0c87e"/>
+        <stop offset="0.75" stop-color="#fff6d8"/><stop offset="1" stop-color="#c99a3f"/>
+      </linearGradient>
+      <clipPath id="arcClipBia"><rect x="27" y="0" width="46" height="62"/></clipPath>
+    </defs>
+    <ellipse cx="50" cy="31" rx="44" ry="25" fill="none" stroke="url(#goldArcBia)" stroke-width="15"
+             stroke-dasharray="138 138" stroke-dashoffset="-69" clip-path="url(#arcClipBia)"/>
+  </svg>
+
   <!-- Hearts + caption for the scroll-driven ring scene -->
   <div id="scene-hearts" aria-hidden="true">
     <svg width="22" height="20" viewBox="0 0 24 22" fill="#c9a96e"><path d="M12 21C7 16.5 2 12.6 2 8.2 2 5 4.4 2.6 7.4 2.6c1.9 0 3.6 1 4.6 2.6 1-1.6 2.7-2.6 4.6-2.6 3 0 5.4 2.4 5.4 5.6 0 4.4-5 8.3-10 12.8z"/></svg>
@@ -2232,10 +2293,12 @@
       // Cena scroll-driven das aliancas (scrub, reversivel):
       //   0.00-0.26 aliancas vem de cantos opostos e batem no meio
       //   0.26-0.34 rebote do encontro
-      //   0.34-0.56 cada alianca voa ate a mao estendida do boneco
-      //   0.56-0.68 alianca no dedo, bonecos reagem (pulinho/coracoes)
-      //   0.68-0.86 aliancas saem do dedo e voltam ao centro
-      //   0.86-1.00 cena se desfaz e o site continua normalmente
+      //   0.34-0.46 cada alianca voa e ALINHA com o eixo do dedo anelar
+      //   0.46-0.60 DESLIZA pela ponta do dedo ate a base (entra no dedo)
+      //   0.60-0.70 assentada no dedo, bonecos reagem (pulinho/coracoes)
+      //   0.70-0.80 DESLIZA de volta pra fora do dedo
+      //   0.80-0.90 volta ao centro entrelacada
+      //   0.90-1.00 cena se desfaz e o site continua normalmente
       // ============================================================
       function sceneProgress(scrollY) {
         const spacer = document.getElementById('cena-portal-spacer');
@@ -2243,31 +2306,31 @@
         const raw = clamp(scrollY / spacerH, 0, 1);
         if (!reducedMotion) return { raw: raw, pp: raw, spacerH: spacerH };
         // Reduced motion: cena estatica bonita (alianca no dedo), sem scrub animado
-        const pp = raw < 0.82 ? 0.62 : 0.62 + ((raw - 0.82) / 0.18) * 0.38;
+        const pp = raw < 0.84 ? 0.66 : 0.66 + ((raw - 0.84) / 0.16) * 0.34;
         return { raw: raw, pp: clamp(pp, 0, 1), spacerH: spacerH };
       }
 
       function couplePose(pp, timeSec) {
         let enter = smoothstep(0.04, 0.24, pp);
-        const exitP = smoothstep(0.78, 0.94, pp);
+        const exitP = smoothstep(0.82, 0.96, pp);
         if (reducedMotion) enter = 1;
         const vis = enter * (1 - exitP);
-        const approach = smoothstep(0.34, 0.56, pp) * (1 - smoothstep(0.68, 0.84, pp));
+        const approach = smoothstep(0.34, 0.52, pp) * (1 - smoothstep(0.76, 0.88, pp));
         const lean = smoothstep(0.18, 0.27, pp) * (1 - smoothstep(0.36, 0.54, pp));
-        const bounce = reducedMotion ? 0 : Math.sin(smoothstep(0.56, 0.70, pp) * Math.PI);
+        const bounce = reducedMotion ? 0 : Math.sin(smoothstep(0.60, 0.74, pp) * Math.PI);
         const floatJ = reducedMotion ? 0 : Math.sin(timeSec * 0.8) * 3;
         const floatB = reducedMotion ? 0 : Math.sin(timeSec * 0.8 + Math.PI) * 3;
-        const baseSc = 0.92 + 0.08 * enter + bounce * 0.028 - exitP * 0.05;
+        const baseSc = 0.92 + 0.08 * enter + approach * 0.045 + bounce * 0.028 - exitP * 0.05;
         return {
           vis: vis, enter: enter, exitP: exitP, approach: approach, lean: lean, bounce: bounce,
           jeff: {
-            tx: -(1 - enter) * 72 - exitP * 46 + approach * 12,
+            tx: -(1 - enter) * 72 - exitP * 46 + approach * 17,
             ty: (1 - enter) * 48 + exitP * 76 - bounce * 16 + floatJ,
             sc: baseSc, rz: lean * 2.4 + approach * 1.1 - bounce * 1.2,
             ry: (1 - enter) * 10 + (reducedMotion ? 0 : Math.sin(timeSec * 0.65) * 2)
           },
           bia: {
-            tx: (1 - enter) * 72 + exitP * 46 - approach * 12,
+            tx: (1 - enter) * 72 + exitP * 46 - approach * 17,
             ty: (1 - enter) * 48 + exitP * 76 - bounce * 16 + floatB,
             sc: baseSc, rz: -(lean * 2.4 + approach * 1.1 - bounce * 1.2),
             ry: -(1 - enter) * 10 - (reducedMotion ? 0 : Math.sin(timeSec * 0.65) * 2)
@@ -2295,6 +2358,107 @@
         put(jeffEl, pose.jeff);
         put(biaEl, pose.bia);
         return pose;
+      }
+
+      // Dedo anelar de cada render (fracao da imagem, medido no zoom da mao):
+      // tip = ponta do dedo, seat = base onde a alianca assenta.
+      const FINGER = {
+        jeff: { tip: { x: 0.104, y: 0.567 }, seat: { x: 0.114, y: 0.538 } },
+        bia: { tip: { x: 0.801, y: 0.523 }, seat: { x: 0.800, y: 0.492 } }
+      };
+
+      function pointScreenFrac(which, pose, metrics, frac) {
+        const box = which === 'jeff' ? metrics.jeffBox : metrics.biaBox;
+        const o = which === 'jeff' ? pose.jeff : pose.bia;
+        if (!box || !box.w || !box.h) return { fx: frac.x, fy: frac.y };
+        const aspect = which === 'jeff' ? 515 / 1169 : 508 / 1059;
+        const renderedW = Math.min(box.w, box.h * aspect);
+        const renderedH = Math.min(box.h, box.w / aspect);
+        const offX = (box.w - renderedW) / 2;
+        const offY = (box.h - renderedH) / 2;
+        const baseX = box.left + offX + frac.x * renderedW;
+        const baseY = box.top + offY + frac.y * renderedH;
+        const originX = box.left + box.w * 0.5;
+        const originY = box.top + box.h * 0.88;
+        const rad = (o.rz * Math.PI) / 180;
+        const dx = (baseX - originX) * o.sc;
+        const dy = (baseY - originY) * o.sc;
+        const x = originX + dx * Math.cos(rad) - dy * Math.sin(rad) + o.tx;
+        const y = originY + dx * Math.sin(rad) + dy * Math.cos(rad) + o.ty;
+        return { fx: x / Math.max(1, metrics.vw), fy: y / Math.max(1, metrics.vh) };
+      }
+
+      // Pontos do dedo na tela: ponta, base e pre-alinhamento (fora da ponta,
+      // sobre o eixo do dedo, de onde a alianca comeca a deslizar pra dentro)
+      function fingerScreen(which, pose, metrics) {
+        const f = FINGER[which];
+        const tip = pointScreenFrac(which, pose, metrics, f.tip);
+        const seat = pointScreenFrac(which, pose, metrics, f.seat);
+        const pre = {
+          fx: tip.fx + (tip.fx - seat.fx) * 1.15,
+          fy: tip.fy + (tip.fy - seat.fy) * 1.15
+        };
+        return { tip: tip, seat: seat, pre: pre };
+      }
+
+      // Estado da alianca na cena (fonte unica p/ WebGL + arco frontal DOM)
+      function ringSceneState(pp, side, finger, vw, vh) {
+        const meetD = clamp(vw * 0.195, 66, 106);
+        const alignD = clamp(vw * 0.078, 28, 38);
+        const seatD = clamp(vw * 0.055, 20, 27) * (side > 0 ? 0.94 : 1);
+        const cornerD = meetD * 0.92;
+        const corner = side < 0 ? { x: 0.17, y: 0.19 } : { x: 0.83, y: 0.79 };
+        const meet = { x: 0.5 + side * 0.098, y: 0.455 };
+        const rebound = { x: 0.5 + side * 0.128, y: 0.432 };
+        const center = { x: 0.5 + side * 0.055, y: 0.47 };
+        let fx, fy, diam;
+        if (pp < 0.26) {
+          const k = smoothstep(0.02, 0.26, pp);
+          fx = lerp(corner.x, meet.x, k);
+          fy = lerp(corner.y, meet.y, k) + (side < 0 ? -1 : 1) * Math.sin(k * Math.PI) * 0.045;
+          diam = lerp(cornerD, meetD, k);
+        } else if (pp < 0.34) {
+          const k = smoothstep(0.26, 0.34, pp);
+          fx = lerp(meet.x, rebound.x, k);
+          fy = lerp(meet.y, rebound.y, k);
+          diam = lerp(meetD, meetD * 0.96, k);
+        } else if (pp < 0.44) {
+          // Voa e alinha com o eixo do dedo, parada fora da ponta
+          const k = smoothstep(0.34, 0.44, pp);
+          fx = lerp(rebound.x, finger.pre.fx, k);
+          fy = lerp(rebound.y, finger.pre.fy, k) - Math.sin(k * Math.PI) * 0.055;
+          diam = lerp(meetD * 0.96, alignD, k);
+        } else if (pp < 0.62) {
+          // DESLIZA pelo dedo: ponta -> base, encolhendo ate o diametro do dedo
+          const k = smoothstep(0.44, 0.62, pp);
+          fx = lerp(finger.pre.fx, finger.seat.fx, k);
+          fy = lerp(finger.pre.fy, finger.seat.fy, k);
+          diam = lerp(alignD, seatD, smoothstep(0.25, 1, k));
+        } else if (pp < 0.71) {
+          fx = finger.seat.fx;
+          fy = finger.seat.fy;
+          diam = seatD * (1 + Math.sin(smoothstep(0.62, 0.71, pp) * Math.PI) * 0.05);
+        } else if (pp < 0.81) {
+          // DESLIZA de volta pra fora do dedo, pelo mesmo eixo
+          const k = smoothstep(0.71, 0.81, pp);
+          fx = lerp(finger.seat.fx, finger.pre.fx, k);
+          fy = lerp(finger.seat.fy, finger.pre.fy, k);
+          diam = lerp(seatD, alignD, k);
+        } else if (pp < 0.90) {
+          const k = smoothstep(0.81, 0.90, pp);
+          fx = lerp(finger.pre.fx, center.x, k);
+          fy = lerp(finger.pre.fy, center.y, k) - Math.sin(k * Math.PI) * 0.05;
+          diam = lerp(alignD, meetD * 0.82, k);
+        } else {
+          fx = center.x; fy = center.y; diam = meetD * 0.82;
+        }
+        const fingerBlend = smoothstep(0.36, 0.45, pp) * (1 - smoothstep(0.80, 0.87, pp));
+        const arcOp = smoothstep(0.45, 0.52, pp) * (1 - smoothstep(0.76, 0.82, pp));
+        // Inclinacao do eixo maior da alianca (perpendicular ao dedo), em radianos de tela
+        const ax = (finger.seat.fx - finger.tip.fx) * vw;
+        const ay = (finger.seat.fy - finger.tip.fy) * vh;
+        const tilt = Math.atan2(ax, -ay);
+        return { fx: fx, fy: fy, diam: diam, fingerBlend: fingerBlend, arcOp: arcOp, tilt: tilt };
       }
 
       // Mao estendida de cada boneco em fracao da tela (segue a pose)
@@ -3210,15 +3374,69 @@
             portalCue.style.opacity = String(clamp(1 - scene.raw * 14, 0, 1));
           }
         }
-        applyCouplePose(pp, timeSec || 0);
+        const poseNow = applyCouplePose(pp, timeSec || 0);
         const stageCanvasEl = document.getElementById('stage-3d');
-        if (stageCanvasEl) stageCanvasEl.style.zIndex = pp < 0.88 ? '4' : '1';
+        if (stageCanvasEl) stageCanvasEl.style.zIndex = pp < 0.92 ? '4' : '1';
+
+        // Oclusao do dedo + arco frontal: a alianca passa atras do dedo e o
+        // arco redesenha a faixa por cima dele (entra/sai do dedo de verdade)
+        const occEl = document.getElementById('finger-occlusion');
+        const occOp = poseNow.vis * smoothstep(0.42, 0.49, pp) * (1 - smoothstep(0.79, 0.85, pp));
+        if (occEl) {
+          occEl.style.opacity = occOp.toFixed(3);
+          occEl.style.visibility = occOp < 0.01 ? 'hidden' : 'visible';
+          if (occOp >= 0.01) {
+            [['jeff', 'jeff-finger-img', metrics.jeffBox, poseNow.jeff],
+             ['bia', 'bia-finger-img', metrics.biaBox, poseNow.bia]].forEach(function (cfg) {
+              const img = document.getElementById(cfg[1]);
+              const box = cfg[2];
+              const o = cfg[3];
+              if (!img || !box || !box.w) return;
+              const aspect = cfg[0] === 'jeff' ? 515 / 1169 : 508 / 1059;
+              const rw = Math.min(box.w, box.h * aspect);
+              const rh = Math.min(box.h, box.w / aspect);
+              const offX = (box.w - rw) / 2;
+              const offY = (box.h - rh) / 2;
+              img.style.left = (box.left + offX) + 'px';
+              img.style.top = (box.top + offY) + 'px';
+              img.style.width = rw + 'px';
+              img.style.height = rh + 'px';
+              img.style.transformOrigin =
+                (((box.w * 0.5 - offX) / rw) * 100) + '% ' + (((box.h * 0.88 - offY) / rh) * 100) + '%';
+              img.style.transform =
+                'translate3d(' + o.tx.toFixed(1) + 'px,' + o.ty.toFixed(1) + 'px,0)' +
+                ' scale(' + o.sc.toFixed(3) + ')' +
+                ' rotateZ(' + o.rz.toFixed(2) + 'deg)' +
+                ' rotateY(' + o.ry.toFixed(2) + 'deg)';
+            });
+          }
+        }
+        [['jeff', -1, 'jeff-front-arc'], ['bia', 1, 'bia-front-arc']].forEach(function (cfg) {
+          const arc = document.getElementById(cfg[2]);
+          if (!arc) return;
+          const finger = fingerScreen(cfg[0], poseNow, metrics);
+          const st = ringSceneState(pp, cfg[1], finger, metrics.vw, metrics.vh);
+          const op = st.arcOp * poseNow.vis;
+          arc.style.opacity = op.toFixed(3);
+          arc.style.visibility = op < 0.01 ? 'hidden' : 'visible';
+          if (op >= 0.01) {
+            const w = st.diam;
+            const h = st.diam * 0.62;
+            arc.style.width = w + 'px';
+            arc.style.height = h + 'px';
+            arc.style.transform =
+              'translate3d(' + (st.fx * metrics.vw - w / 2).toFixed(1) + 'px,' +
+              (st.fy * metrics.vh - h / 2).toFixed(1) + 'px,0)' +
+              ' rotate(' + (st.tilt * 180 / Math.PI).toFixed(2) + 'deg)';
+          }
+        });
         if (sceneCaptionEl) {
           let text = '';
           if (reducedMotion) text = 'Jefferson & Beatriz — uma mesma promessa';
           else if (pp < 0.22) text = 'Role e veja as alianças se encontrarem';
           else if (pp < 0.34) text = 'Um encontro, uma promessa';
-          else if (pp < 0.68) text = 'E elas encontram o dedo de cada um';
+          else if (pp < 0.44) text = 'E elas encontram o dedo de cada um';
+          else if (pp < 0.71) text = 'E entram no dedo de cada um';
           else text = '';
           if (text !== lastCaptionText) {
             lastCaptionText = text;
@@ -3226,14 +3444,14 @@
           }
           const capOp = reducedMotion
             ? clamp(1 - smoothstep(0.86, 0.96, scene.raw), 0, 1)
-            : smoothstep(0.06, 0.10, pp) * (1 - smoothstep(0.68, 0.76, pp));
+            : smoothstep(0.06, 0.10, pp) * (1 - smoothstep(0.72, 0.80, pp));
           sceneCaptionEl.style.opacity = capOp.toFixed(3);
           sceneCaptionEl.style.transform = 'translateX(-50%) translateY(' + ((1 - capOp) * 8).toFixed(1) + 'px)';
         }
         if (sceneHeartsEl) {
-          const heartIn = smoothstep(0.54, 0.62, pp);
-          const heartOp = heartIn * (1 - smoothstep(0.70, 0.82, pp));
-          const rise = smoothstep(0.54, 0.82, pp);
+          const heartIn = smoothstep(0.60, 0.68, pp);
+          const heartOp = heartIn * (1 - smoothstep(0.72, 0.84, pp));
+          const rise = smoothstep(0.60, 0.84, pp);
           sceneHeartsEl.style.opacity = heartOp.toFixed(3);
           sceneHeartsEl.style.transform =
             'translate(-50%,' + (-26 * rise).toFixed(1) + 'px) scale(' + (0.82 + 0.28 * heartIn).toFixed(3) + ')';
@@ -3797,51 +4015,12 @@
             // Cena scroll-driven: cantos -> batem no meio -> dedo -> saem -> centro
             const sceneProg = sceneProgress(smoothScroll);
             const pp = sceneProg.pp;
-            const nb = smoothstep(0.84, 0.98, pp); // blend p/ coreografia normal do site
+            const nb = smoothstep(0.88, 0.98, pp); // blend p/ coreografia normal do site
             const pEase = nb;
             const pose = couplePose(pp, timeSec);
-            const jeffHand = handScreenFrac('jeff', pose, metrics);
-            const biaHand = handScreenFrac('bia', pose, metrics);
 
-            const meetD = clamp(metrics.vw * 0.195, 66, 106);
-            const fingerD = clamp(metrics.vw * 0.09, 32, 44);
-            const cornerD = meetD * 0.92;
-
-            function ringScene(side, hand) {
-              const corner = side < 0 ? { x: 0.17, y: 0.19 } : { x: 0.83, y: 0.79 };
-              const meet = { x: 0.5 + side * 0.098, y: 0.455 };
-              const rebound = { x: 0.5 + side * 0.128, y: 0.432 };
-              const center = { x: 0.5 + side * 0.055, y: 0.47 };
-              let fx, fy, diam;
-              if (pp < 0.26) {
-                const k = smoothstep(0.02, 0.26, pp);
-                fx = lerp(corner.x, meet.x, k);
-                fy = lerp(corner.y, meet.y, k) + (side < 0 ? -1 : 1) * Math.sin(k * Math.PI) * 0.045;
-                diam = lerp(cornerD, meetD, k);
-              } else if (pp < 0.34) {
-                const k = smoothstep(0.26, 0.34, pp);
-                fx = lerp(meet.x, rebound.x, k);
-                fy = lerp(meet.y, rebound.y, k);
-                diam = lerp(meetD, meetD * 0.96, k);
-              } else if (pp < 0.56) {
-                const k = smoothstep(0.34, 0.56, pp);
-                fx = lerp(rebound.x, hand.fx, k);
-                fy = lerp(rebound.y, hand.fy, k) - Math.sin(k * Math.PI) * 0.07;
-                diam = lerp(meetD * 0.96, fingerD, k);
-              } else if (pp < 0.68) {
-                fx = hand.fx;
-                fy = hand.fy;
-                diam = fingerD * (1 + Math.sin(smoothstep(0.56, 0.68, pp) * Math.PI) * 0.06);
-              } else if (pp < 0.86) {
-                const k = smoothstep(0.68, 0.86, pp);
-                fx = lerp(hand.fx, center.x, k);
-                fy = lerp(hand.fy, center.y, k) - Math.sin(k * Math.PI) * 0.05;
-                diam = lerp(fingerD, meetD * 0.82, k);
-              } else {
-                fx = center.x; fy = center.y; diam = meetD * 0.82;
-              }
-              return { fx: fx, fy: fy, diam: diam };
-            }
+            const jeffFinger = fingerScreen('jeff', pose, metrics);
+            const biaFinger = fingerScreen('bia', pose, metrics);
 
             // Tela -> mundo no plano z=0 (camera centrada durante a cena)
             const camDist = Math.max(4, camera.position.z);
@@ -3854,34 +4033,35 @@
             const part = smoothstep(0.42, 0.6, t) * (1 - smoothstep(0.82, 0.95, t));
             const linkedSpread = 0.62 + part * 1.45;
 
-            const fingerBlend = smoothstep(0.38, 0.56, pp) * (1 - smoothstep(0.68, 0.80, pp));
             const flyWobble = reducedMotion ? 0 : Math.sin(pp * 26) * 0.55 * (1 - smoothstep(0.18, 0.27, pp));
 
-            function placeRing(ring, side, hand, radius, normalLocal, normalRot) {
-              const sc = ringScene(side, hand);
+            function placeRing(ring, side, finger, radius, normalLocal, normalRot) {
+              const sc = ringSceneState(pp, side, finger, metrics.vw, metrics.vh);
               const w = toWorld(sc.fx, sc.fy);
               ring.position.x = lerp(w.x, normalLocal.x, nb);
               ring.position.y = lerp(w.y, normalLocal.y, nb);
               ring.position.z = lerp(0.35, 0, nb);
               ring.scale.setScalar(lerp(pxScale(sc.diam, radius), 1, nb));
-              const sceneRotX = 0.16 + fingerBlend * 0.88;
-              const sceneRotY = flyWobble * (side < 0 ? 1 : -1) + side * fingerBlend * 0.35;
-              const sceneRotZ = side * -0.28 * (1 - smoothstep(0.05, 0.26, pp)) - side * fingerBlend * 0.45;
+              // No dedo: plano da alianca perpendicular ao eixo do dedo
+              const sceneRotX = 0.16 + sc.fingerBlend * 1.02;
+              const sceneRotY = flyWobble * (side < 0 ? 1 : -1) + side * sc.fingerBlend * 0.16;
+              const flyRotZ = side * -0.28 * (1 - smoothstep(0.05, 0.26, pp));
+              const sceneRotZ = lerp(flyRotZ, -sc.tilt, sc.fingerBlend);
               ring.rotation.x = lerp(sceneRotX, normalRot.x, nb);
               ring.rotation.y = lerp(sceneRotY, normalRot.y, nb);
               ring.rotation.z = lerp(sceneRotZ, normalRot.z, nb);
             }
 
-            placeRing(ring1, -1, jeffHand, 1.28,
+            placeRing(ring1, -1, jeffFinger, 1.28,
               { x: -linkedSpread * 0.6, y: 0 },
               { x: 0.16, y: 0.18 + dropArc * 0.12, z: 0.08 + (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
-            placeRing(ring2, 1, biaHand, 1.18,
+            placeRing(ring2, 1, biaFinger, 1.18,
               { x: linkedSpread * 0.6, y: 0 },
               { x: 0.24, y: Math.PI * 0.45 - dropArc * 0.12, z: -0.1 - (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
 
             // Brilho do encontro (batida) e do momento em que entra no dedo
             const clinkPeak = Math.exp(-Math.pow((pp - 0.26) / 0.03, 2));
-            const fingerPeak = Math.exp(-Math.pow((pp - 0.56) / 0.025, 2)) * 0.55;
+            const fingerPeak = Math.exp(-Math.pow((pp - 0.62) / 0.025, 2)) * 0.55;
             const flareW = toWorld(0.5, pp < 0.45 ? 0.455 : 0.42);
             clinkFlare.position.set(flareW.x, flareW.y, 0.6);
             clinkFlare.material.opacity = reducedMotion ? 0 : Math.max(clinkPeak, fingerPeak) * 0.95;
