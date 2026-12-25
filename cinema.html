@@ -3981,7 +3981,6 @@
         // A mao interna levanta, o dedo anelar fica reto pra cima e a
         // alianca 3D desliza pelo dedo com oclusao real de profundidade.
         // ============================================================
-        document.body.classList.add('webgl-dolls');
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         keyLight.castShadow = true;
@@ -4252,10 +4251,6 @@
           return { root: root, body: body, head: head, armOuter: armOuter, armInner: armInner, side: 1 };
         }
 
-        const dollJeff = buildJeff();
-        const dollBia = buildBia();
-        scene.add(dollJeff.root);
-        scene.add(dollBia.root);
         // sombra suave no chao
         const groundShadow = new THREE.Mesh(new THREE.CircleGeometry(1.7, 40),
           new THREE.ShadowMaterial({ opacity: 0.16 }));
@@ -4269,8 +4264,219 @@
         glowDisc.position.y = -1.79;
         scene.add(glowDisc);
 
+        // ============================================================
+        // BONECOS 3D REAIS: modelos image-to-3D (Hunyuan3D-2mini local)
+        // gerados dos renders aprovados + textura projetada do render
+        // (mesma feicao/corpo/roupa). Braco interno articulado via
+        // skinning no shader (ombro+cotovelo), mao composta realista
+        // com dedos; alianca desliza pelo dedo anelar com oclusao 3D.
+        // ============================================================
+        const REAL_CFG = {
+          jeff: {
+            side: -1, url: './models/jefferson-real.glb',
+            shoulder: [0.36, 0.42, 0.0], elbow: [0.50, 0.08, 0.02], wrist: [0.56, -0.10, 0.05],
+            armRadius: 0.16, xGate: 0.30, skin: '#e9b18d', mirror: 1, handScale: 1.08,
+            cuff: '#f7f2e8', shoulderRot: [ -0.25, 0, -0.70 ], elbowRot: [ -0.10, 0, 2.12 ]
+          },
+          bia: {
+            side: 1, url: './models/beatriz-real.glb',
+            shoulder: [-0.32, 0.42, 0.0], elbow: [-0.40, 0.10, 0.03], wrist: [-0.20, -0.03, 0.17],
+            armRadius: 0.12, xGate: -0.24, skin: '#f2c29c', mirror: -1, handScale: 1.0,
+            cuff: '#dba641', shoulderRot: [ -0.30, 0, 0.45 ], elbowRot: [ -0.15, 0, 2.10 ]
+          }
+        };
+
+        function segDist(p, a, b) {
+          const abx = b[0]-a[0], aby = b[1]-a[1], abz = b[2]-a[2];
+          const t = clamp(((p[0]-a[0])*abx + (p[1]-a[1])*aby + (p[2]-a[2])*abz) /
+            Math.max(1e-6, abx*abx+aby*aby+abz*abz), 0, 1);
+          const dx = p[0]-(a[0]+abx*t), dy = p[1]-(a[1]+aby*t), dz = p[2]-(a[2]+abz*t);
+          return { d: Math.sqrt(dx*dx+dy*dy+dz*dz), t: t };
+        }
+
+        function buildRealHand(cfg) {
+          const hand = new THREE.Group();
+          const skinMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(cfg.skin), roughness: 0.55, metalness: 0.0 });
+          const nailMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#f6ddd2'), roughness: 0.35, metalness: 0.0 });
+          const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), skinMat);
+          palm.scale.set(0.072, 0.092, 0.034);
+          palm.position.set(0, 0.075, 0);
+          palm.castShadow = true;
+          hand.add(palm);
+          const wristMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.048, 0.07, 18), skinMat);
+          wristMesh.position.set(0, -0.01, 0);
+          hand.add(wristMesh);
+          // punho da camisa / pulseira dourada esconde a juncao no pulso
+          const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.016, 12, 28),
+            new THREE.MeshStandardMaterial({ color: new THREE.Color(cfg.cuff), roughness: 0.4, metalness: cfg.side > 0 ? 0.85 : 0.0 }));
+          cuff.rotation.x = Math.PI / 2;
+          cuff.position.set(0, -0.035, 0);
+          hand.add(cuff);
+          const fingerLens = [0.082, 0.098, 0.092, 0.068]; // indicador, medio, anelar, minimo
+          const fingerX = [0.052, 0.018, -0.018, -0.052];
+          let ringBase = null, ringTip = null;
+          for (let i = 0; i < 4; i++) {
+            const fx = fingerX[i] * cfg.mirror;
+            const base = new THREE.Group();
+            base.position.set(fx, 0.145, 0.004);
+            base.rotation.z = (fingerX[i] * 1.1) * cfg.mirror * -1;
+            hand.add(base);
+            let parent = base;
+            const segs = [0.46, 0.32, 0.22];
+            let y = 0;
+            for (let s = 0; s < 3; s++) {
+              const len = fingerLens[i] * segs[s];
+              const r = 0.0138 - s * 0.0018;
+              const seg = new THREE.Mesh(new THREE.CapsuleGeometry(r, Math.max(0.008, len - r), 4, 12), skinMat);
+              seg.position.set(0, y + len / 2, 0);
+              seg.castShadow = true;
+              parent.add(seg);
+              const joint = new THREE.Group();
+              joint.position.set(0, y + len, 0);
+              joint.rotation.x = 0.10 + s * 0.10; // curvatura leve pra palma
+              parent.add(joint);
+              parent = joint;
+              y = 0;
+              if (i === 2 && s === 0) { ringBase = base; }
+              if (i === 2 && s === 2) {
+                ringTip = new THREE.Object3D();
+                ringTip.position.set(0, len + 0.006, 0);
+                parent.parent.add(ringTip);
+                const nail = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), nailMat);
+                nail.scale.set(0.009, 0.012, 0.004);
+                nail.position.set(0, len * 0.72, -0.011);
+                parent.parent.add(nail);
+              }
+            }
+          }
+          // polegar
+          const thumb = new THREE.Group();
+          thumb.position.set(0.062 * cfg.mirror, 0.045, 0.018);
+          thumb.rotation.z = -0.85 * cfg.mirror;
+          thumb.rotation.x = 0.25;
+          hand.add(thumb);
+          const thumbSeg = new THREE.Mesh(new THREE.CapsuleGeometry(0.015, 0.045, 4, 12), skinMat);
+          thumbSeg.position.set(0, 0.032, 0);
+          thumbSeg.castShadow = true;
+          thumb.add(thumbSeg);
+          const thumbTip = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.032, 4, 12), skinMat);
+          thumbTip.position.set(0, 0.082, 0.006);
+          thumbTip.rotation.x = 0.3;
+          thumb.add(thumbTip);
+          hand.scale.setScalar(cfg.handScale);
+          return { group: hand, ringBase: ringBase, ringTip: ringTip };
+        }
+
+        function makeRealDoll(cfg) {
+          const root = new THREE.Group();
+          root.visible = false;
+          const doll = {
+            root: root, side: cfg.side, cfg: cfg, ready: false,
+            uniforms: {
+              uShoulderMat: { value: new THREE.Matrix4() },
+              uElbowMat: { value: new THREE.Matrix4() }
+            },
+            ringBaseObj: null, ringTipObj: null, handGroup: null
+          };
+          const loader = new window.GLTFLoader();
+          loader.load(cfg.url, function (gltf) {
+            gltf.scene.updateMatrixWorld(true);
+            gltf.scene.traverse(function (obj) {
+              if (!obj.isMesh) return;
+              const geo = obj.geometry;
+              // GLB quantizado: assa a transformacao do no na geometria
+              // (posicoes reais p/ pesos de skinning e landmarks)
+              geo.applyMatrix4(obj.matrixWorld);
+              // atributo quantizado (Int16 normalizado) -> Float32 real,
+              // senao o skinning na CPU trunca os floats
+              const srcPos = geo.attributes.position;
+              const floatPos = new Float32Array(srcPos.count * 3);
+              for (let i = 0; i < srcPos.count; i++) {
+                floatPos[i*3] = srcPos.getX(i);
+                floatPos[i*3+1] = srcPos.getY(i);
+                floatPos[i*3+2] = srcPos.getZ(i);
+              }
+              geo.setAttribute('position', new THREE.BufferAttribute(floatPos, 3));
+              obj.position.set(0, 0, 0);
+              obj.rotation.set(0, 0, 0);
+              obj.scale.set(1, 1, 1);
+              const pos = geo.attributes.position;
+              const skin = new Float32Array(pos.count * 2);
+              const cut = new Float32Array(pos.count);
+              for (let i = 0; i < pos.count; i++) {
+                const p = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+                const dUp = segDist(p, cfg.shoulder, cfg.elbow);
+                const dFo = segDist(p, cfg.elbow, cfg.wrist);
+                const d = Math.min(dUp.d, dFo.d);
+                let mask = 1 - smoothstep(cfg.armRadius * 0.9, cfg.armRadius * 1.12, d);
+                // portoes: so o lado do braco interno, abaixo do ombro (nao puxa cabelo/tronco)
+                let xGate = cfg.side < 0
+                  ? smoothstep(cfg.xGate - 0.04, cfg.xGate + 0.05, p[0])
+                  : 1 - smoothstep(cfg.xGate - 0.05, cfg.xGate + 0.04, p[0]);
+                if (cfg.side > 0 && p[2] > 0.10 && p[1] < 0.16) {
+                  // antebraco da Bia cruza a frente do vestido
+                  xGate = Math.max(xGate, 1 - smoothstep(-0.17, -0.07, p[0]));
+                }
+                const yGate = 1 - smoothstep(0.44, 0.52, p[1]);
+                mask *= xGate * yGate;
+                const wE = mask * smoothstep(0.02, 0.32, dFo.t) * (1 - smoothstep(cfg.armRadius * 0.9, cfg.armRadius * 1.2, dFo.d));
+                skin[i * 2] = mask;
+                skin[i * 2 + 1] = clamp(wE, 0, 1);
+                // corte da mao original alem do pulso (mao composta assume)
+                const beyond = dFo.t > (cfg.side > 0 ? 0.72 : 0.9) && dFo.d < 0.2;
+                cut[i] = beyond ? Math.max(mask, xGate * yGate) : 0;
+              }
+              const idx = [];
+              for (let i = 0; i < pos.count; i++) {
+                if (skin[i * 2] > 0.01 || cut[i] > 0.5) idx.push(i);
+              }
+              doll.skinData = {
+                geo: geo, base: new Float32Array(pos.array), idx: idx,
+                skin: skin, cut: cut
+              };
+              const srcMat = obj.material;
+              // textura projetada ja vem sombreada do render aprovado:
+              // material basico preserva a feicao exata (sem escurecer)
+              const mat = new THREE.MeshBasicMaterial({
+                map: srcMat && srcMat.map ? srcMat.map : null
+              });
+              if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
+              obj.material = mat;
+              obj.castShadow = true;
+              obj.frustumCulled = false;
+            });
+            root.add(gltf.scene);
+            const hand = buildRealHand(cfg);
+            doll.handGroup = hand.group;
+            doll.ringBaseObj = hand.ringBase;
+            doll.ringTipObj = hand.ringTip;
+            root.add(hand.group);
+            doll.ready = true;
+            if (dollJeff.ready && dollBia.ready) {
+              document.body.classList.add('webgl-dolls');
+            }
+          }, undefined, function (err) {
+            // sem modelo: figurinhas DOM aprovadas continuam (fallback honesto)
+            if (window.console) console.warn('modelo 3D real nao carregou', cfg.url, err);
+          });
+          return doll;
+        }
+
+        const dollJeff = makeRealDoll(REAL_CFG.jeff);
+        const dollBia = makeRealDoll(REAL_CFG.bia);
+        scene.add(dollJeff.root);
+        scene.add(dollBia.root);
+
+        function rotAboutMat(pivot, rx, ry, rz) {
+          const m = new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rx, ry, rz));
+          const t = new THREE.Matrix4().makeTranslation(pivot[0], pivot[1], pivot[2]);
+          const ti = new THREE.Matrix4().makeTranslation(-pivot[0], -pivot[1], -pivot[2]);
+          return t.multiply(m).multiply(ti);
+        }
+
         function poseDoll(doll, pp, timeSec) {
           const side = doll.side;
+          const cfg = doll.cfg;
           const enter = reducedMotion ? 1 : smoothstep(0.15, 0.31, pp);
           const exitP = smoothstep(0.82, 0.96, pp);
           const approach = smoothstep(0.38, 0.55, pp) * (1 - smoothstep(0.77, 0.88, pp));
@@ -4278,54 +4484,89 @@
           const bounce = reducedMotion ? 0 : Math.sin(smoothstep(0.64, 0.76, pp) * Math.PI);
           const raise = smoothstep(0.3, 0.43, pp) * (1 - smoothstep(0.82, 0.9, pp));
           const floatY = reducedMotion ? 0 : Math.sin(timeSec * 0.85 + (side > 0 ? Math.PI : 0)) * 0.035;
-          doll.root.visible = pp > 0.12 && pp < 0.985;
+          const isMobile = window.innerWidth < 768;
+          const baseX = isMobile ? 0.70 : 1.05;
+          const baseScale = isMobile ? 1.42 : 1.66;
+          doll.root.visible = doll.ready && pp > 0.12 && pp < 0.985;
           doll.root.position.set(
-            side * (1.62 - 0.82 * enter - 0.1 * approach + 0.6 * exitP),
-            -0.28 - (1 - enter) * 0.55 - exitP * 1.05 + bounce * 0.13 + floatY,
+            side * (baseX + 0.85 * (1 - enter) - 0.07 * approach + 0.55 * exitP),
+            -0.22 - (1 - enter) * 0.5 - exitP * 1.0 + bounce * 0.12 + floatY,
             0
           );
-          const sc = 0.9 + 0.1 * enter + bounce * 0.02;
+          const sc = baseScale * (0.92 + 0.08 * enter + bounce * 0.02);
           doll.root.scale.setScalar(sc);
-          doll.root.rotation.z = side * (lean * 0.055 + approach * 0.025);
-          doll.root.rotation.y = -side * 0.22 * (1 - enter) + (reducedMotion ? 0 : Math.sin(timeSec * 0.6 + side) * 0.03);
-          doll.body.rotation.x = bounce * -0.04;
-          // cabeca olha pro centro e pra mao ao levantar
-          doll.head.rotation.y = -side * (0.1 + 0.16 * raise);
-          doll.head.rotation.x = 0.16 * raise - bounce * 0.08;
-          doll.head.rotation.z = side * 0.05 * bounce;
-          // braco externo relaxado (Bia segura o buque junto ao corpo)
-          doll.armOuter.shoulder.rotation.set(side > 0 ? -0.32 : -0.06, 0, side * 0.16);
-          doll.armOuter.elbow.rotation.set(side > 0 ? -0.55 : -0.18, 0, side * 0.05);
-          // braco interno: levanta e apresenta a mao (palma/dorso pra camera,
-          // dedos pra cima) — ombro gira pra frente, cotovelo dobra pra cima
-          doll.armInner.shoulder.rotation.set(
-            lerp(-0.05, -1.28, raise), 0, lerp(-side * 0.14, -side * 0.3, raise));
-          doll.armInner.elbow.rotation.set(lerp(-0.15, -1.78, raise), 0, 0);
-          doll.armInner.hand.wrist.rotation.set(lerp(0, 0.32, raise), 0, side * 0.06 * raise);
-          // dedos: anelar reto (recebe a alianca), outros curvam de leve
-          const seated = smoothstep(0.62, 0.7, pp) * (1 - smoothstep(0.74, 0.82, pp));
-          doll.armInner.hand.fingers.forEach(function (f) {
-            const isRing = f.index === 2;
-            const curl = isRing ? 0.02 : (0.12 + 0.3 * raise + 0.18 * seated);
-            f.base.rotation.x = -curl;
-            f.joint.rotation.x = -(isRing ? 0.02 : curl * 0.85);
-            f.base.rotation.z = (f.index - 1.5) * 0.07 * raise;
-          });
-          doll.armInner.hand.thumb.rotation.x = -0.25 * raise;
+          doll.root.rotation.z = side * (lean * 0.05 + approach * 0.02);
+          doll.root.rotation.y = -side * 0.18 * (1 - enter) + (reducedMotion ? 0 : Math.sin(timeSec * 0.6 + side) * 0.025);
+          // articulacao do braco interno (ombro + cotovelo) no shader
+          const sr = cfg.shoulderRot, er = cfg.elbowRot;
+          doll.uniforms.uShoulderMat.value.copy(rotAboutMat(cfg.shoulder, sr[0] * raise, sr[1] * raise, sr[2] * raise));
+          doll.uniforms.uElbowMat.value.copy(rotAboutMat(cfg.elbow, er[0] * raise, er[1] * raise, er[2] * raise));
+          // mao composta segue o pulso transformado (mesma matematica do shader)
+          if (doll.handGroup) {
+            const w = new THREE.Vector3(cfg.wrist[0], cfg.wrist[1], cfg.wrist[2]);
+            w.applyMatrix4(doll.uniforms.uElbowMat.value);
+            w.applyMatrix4(doll.uniforms.uShoulderMat.value);
+            doll.handGroup.position.copy(w);
+            const restQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.35, 0, Math.PI + side * 0.2));
+            const presentQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.18, side * -0.15, side * 0.10));
+            doll.handGroup.quaternion.copy(restQ).slerp(presentQ, raise);
+          }
+          // skinning na CPU so nos vertices do braco interno (deterministico)
+          if (doll.skinData) {
+            const sd = doll.skinData;
+            const arr = sd.geo.attributes.position.array;
+            const e = doll.uniforms.uElbowMat.value.elements;
+            const sh = doll.uniforms.uShoulderMat.value.elements;
+            const w = cfg.wrist;
+            // pulso transformado (colapsa a mao original cortada)
+            let wx = e[0]*w[0]+e[4]*w[1]+e[8]*w[2]+e[12];
+            let wy = e[1]*w[0]+e[5]*w[1]+e[9]*w[2]+e[13];
+            let wz = e[2]*w[0]+e[6]*w[1]+e[10]*w[2]+e[14];
+            const twx = sh[0]*wx+sh[4]*wy+sh[8]*wz+sh[12];
+            const twy = sh[1]*wx+sh[5]*wy+sh[9]*wz+sh[13];
+            const twz = sh[2]*wx+sh[6]*wy+sh[10]*wz+sh[14];
+            for (let k = 0; k < sd.idx.length; k++) {
+              const i = sd.idx[k];
+              if (sd.cut[i] > 0.5) {
+                arr[i*3] = twx; arr[i*3+1] = twy; arr[i*3+2] = twz;
+                continue;
+              }
+              const x = sd.base[i*3], y = sd.base[i*3+1], z = sd.base[i*3+2];
+              const wE = sd.skin[i*2+1], wS = sd.skin[i*2];
+              let px = x + ((e[0]*x+e[4]*y+e[8]*z+e[12]) - x) * wE;
+              let py = y + ((e[1]*x+e[5]*y+e[9]*z+e[13]) - y) * wE;
+              let pz = z + ((e[2]*x+e[6]*y+e[10]*z+e[14]) - z) * wE;
+              arr[i*3]   = px + ((sh[0]*px+sh[4]*py+sh[8]*pz+sh[12]) - px) * wS;
+              arr[i*3+1] = py + ((sh[1]*px+sh[5]*py+sh[9]*pz+sh[13]) - py) * wS;
+              arr[i*3+2] = pz + ((sh[2]*px+sh[6]*py+sh[10]*pz+sh[14]) - pz) * wS;
+            }
+            sd.geo.attributes.position.needsUpdate = true;
+          }
           return { enter: enter, exitP: exitP, raise: raise, bounce: bounce };
         }
 
         const _v1 = new THREE.Vector3();
         const _v2 = new THREE.Vector3();
         function fingerWorld(doll) {
-          doll.root.updateWorldMatrix(true, true);
-          const rf = doll.armInner.hand.ringFinger;
-          rf.base.getWorldPosition(_v1);
-          rf.tip.getWorldPosition(_v2);
-          const base = _v1.clone();
-          const tip = _v2.clone();
-          const axis = tip.clone().sub(base).normalize(); // base -> ponta (pra cima)
-          return { base: base, tip: tip, axis: axis };
+          if (doll.ready && doll.ringBaseObj && doll.ringTipObj) {
+            doll.root.updateWorldMatrix(true, true);
+            doll.ringBaseObj.getWorldPosition(_v1);
+            doll.ringTipObj.getWorldPosition(_v2);
+            const base = _v1.clone();
+            const tip = _v2.clone();
+            const axis = tip.clone().sub(base).normalize();
+            return { base: base, tip: tip, axis: axis };
+          }
+          // fallback enquanto o GLB carrega: dedo do render DOM aprovado
+          const pose = couplePose(0.68, 0);
+          const which = doll.side < 0 ? 'jeff' : 'bia';
+          const f = fingerScreen(which, pose, metrics);
+          const camDist = Math.max(4, camera.position.z);
+          const visH = 2 * Math.tan((camera.fov * Math.PI) / 360) * camDist;
+          const visW = visH * camera.aspect;
+          const toW = (p) => new THREE.Vector3((p.fx - 0.5) * visW, (0.5 - p.fy) * visH, 0.3);
+          const base = toW(f.seat), tip = toW(f.tip);
+          return { base: base, tip: tip, axis: tip.clone().sub(base).normalize() };
         }
 
         // Moving champagne specular spotlight orbiting the rings continuously
@@ -4504,10 +4745,10 @@
               ring.rotation.z = lerp(flyRotZ * (1 - fingerBlend), normalRot.z, nb);
             }
 
-            placeRing3D(ring1, -1, dollJeff, 1.28, 0.052,
+            placeRing3D(ring1, -1, dollJeff, 1.28, 0.031,
               { x: -linkedSpread * 0.6, y: 0 },
               { x: 0.16, y: 0.18 + dropArc * 0.12, z: 0.08 + (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
-            placeRing3D(ring2, 1, dollBia, 1.18, 0.052,
+            placeRing3D(ring2, 1, dollBia, 1.18, 0.029,
               { x: linkedSpread * 0.6, y: 0 },
               { x: 0.24, y: Math.PI * 0.45 - dropArc * 0.12, z: -0.1 - (reducedMotion ? 0 : Math.sin(timeSec * 0.5) * 0.04) });
 
