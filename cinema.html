@@ -111,6 +111,95 @@
       background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.56) 52%, rgba(247, 242, 232, 0.7) 100%);
     }
 
+    /* Living champagne edge vignette at key cinematic moments */
+    .gold-edge-glow {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 110px;
+      pointer-events: none;
+      z-index: 46;
+      opacity: 0;
+      transition: opacity 0.85s ease;
+    }
+    .gold-edge-glow--top {
+      top: 0;
+      background: linear-gradient(to bottom, rgba(201, 169, 110, 0.28), rgba(201, 169, 110, 0));
+    }
+    .gold-edge-glow--bottom {
+      bottom: 0;
+      background: linear-gradient(to top, rgba(201, 169, 110, 0.3), rgba(201, 169, 110, 0));
+    }
+    body.has-gold-moment .gold-edge-glow {
+      opacity: 1;
+    }
+
+    /* Handwritten animated SVG signature in footer */
+    .footer-sig-wrap {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 0.45rem;
+    }
+    .footer-sig {
+      width: min(82vw, 310px);
+      height: auto;
+      overflow: visible;
+    }
+    .sig-path {
+      fill: none;
+      stroke: var(--dourado-deep);
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      stroke-dasharray: 900;
+      stroke-dashoffset: 900;
+      transition: stroke-dashoffset 2.6s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .footer-sig.is-drawn .sig-path {
+      stroke-dashoffset: 0;
+    }
+    .sig-text-fade {
+      opacity: 0;
+      transition: opacity 1.1s ease 0.4s;
+    }
+    .footer-sig.is-drawn .sig-text-fade {
+      opacity: 1;
+    }
+
+    /* Discreet auto-tour "Assistir" pill next to Som */
+    .tour-pill {
+      position: fixed;
+      right: calc(max(1rem, env(safe-area-inset-right)) + 96px);
+      bottom: max(1rem, env(safe-area-inset-bottom));
+      z-index: 80;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
+      padding: 0.62rem 0.92rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-gold);
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--vinho);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      box-shadow: 0 12px 30px -10px rgba(26, 26, 46, 0.24);
+      backdrop-filter: var(--glass-blur);
+      -webkit-backdrop-filter: var(--glass-blur);
+      cursor: pointer;
+      transition: transform 0.25s var(--ease-cine), border-color 0.25s ease, background 0.25s ease;
+    }
+    .tour-pill:hover, .tour-pill:focus-visible {
+      border-color: var(--dourado);
+      transform: translateY(-2px);
+      outline: none;
+    }
+    .tour-pill.is-running {
+      background: var(--vinho);
+      color: #fff;
+      border-color: var(--dourado);
+    }
+
     /* Subtle film grain */
     .paper-grain {
       position: fixed;
@@ -1846,6 +1935,10 @@
     <div class="portal-cue-line"></div>
   </div>
 
+  <!-- Living champagne edge glow (activates at key cinematic moments) -->
+  <div class="gold-edge-glow gold-edge-glow--top" aria-hidden="true"></div>
+  <div class="gold-edge-glow gold-edge-glow--bottom" aria-hidden="true"></div>
+
   <!-- Golden confetti / petals canvas -->
   <canvas id="confetti-canvas" aria-hidden="true"></canvas>
 
@@ -2273,6 +2366,12 @@
   </main>
 
   <footer>
+    <div class="footer-sig-wrap" aria-hidden="true">
+      <svg class="footer-sig" id="footer-sig" viewBox="0 0 360 72" xmlns="http://www.w3.org/2000/svg">
+        <path class="sig-path" d="M18 46 C 32 16, 46 60, 62 32 C 74 12, 82 54, 102 36 C 118 22, 134 50, 152 38 C 166 28, 174 52, 184 36 C 192 22, 204 54, 224 34 C 242 18, 258 50, 278 36 C 296 24, 316 50, 342 32" />
+        <text class="sig-text-fade" x="180" y="34" text-anchor="middle" fill="#1a1a2e" font-family="'Cormorant Garamond', Georgia, serif" font-style="italic" font-size="30" font-weight="500">Jefferson &amp; Beatriz</text>
+      </svg>
+    </div>
     <strong>Jefferson &amp; Beatriz</strong>
     <div>06 de fevereiro de 2027 · Capela São Maximiliano Maria Kolbe · Recanto Família Souza</div>
     <button type="button" class="replay-btn" id="replay-opening-btn">
@@ -2285,6 +2384,12 @@
 
   <!-- Trilha sonora opcional (violino suave) -->
   <audio id="violin-audio" src="./audio/love-story-violin.mp3" loop preload="none"></audio>
+  <!-- Guided auto-scroll tour ("Assistir") -->
+  <button type="button" class="tour-pill" id="tour-toggle" aria-pressed="false" aria-label="Iniciar tour guiado automático pela página">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" id="tour-icon" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+    <span id="tour-label">Assistir</span>
+  </button>
+
   <button type="button" class="music-pill" id="music-toggle" aria-pressed="false" aria-label="Ativar trilha sonora de violino suave">
     <span class="eq-bars" aria-hidden="true"><i></i><i></i><i></i></span>
     <span id="music-label">Som</span>
@@ -2642,6 +2747,7 @@
         function toggleGiftBox() {
           const isOpen = gboxStage.classList.toggle('is-open');
           gboxStage.setAttribute('aria-expanded', String(isOpen));
+          window.__giftBoxIsOpen = isOpen;
           if (gboxCtaLabel) {
             gboxCtaLabel.textContent = isOpen ? 'Toque na caixa para fechar' : 'Toque na caixa para abrir';
           }
@@ -3451,6 +3557,10 @@
         const scene = sceneProgress(scrollY);
         const pp = scene.pp;
         window.__cinemaScenePP = pp;
+        // Living champagne edge glow at key moments (ring clink, Recanto arrival, open gift box)
+        const ringMoment = pp > 0.2 && pp < 0.38;
+        const mapArrivedNow = mapArrivalPill && mapArrivalPill.classList.contains('is-visible');
+        document.body.classList.toggle('has-gold-moment', Boolean(ringMoment || mapArrivedNow || window.__giftBoxIsOpen));
         if (ringPortal) {
           // Monograma dentro do aro: cresce junto com o zoom e some ao atravessar
           const zoomK = smoothstep(0.0, 0.18, pp);
@@ -4374,6 +4484,77 @@
       }
 
       // Replay button handled above
+
+      // Animated handwritten SVG signature in footer
+      const footerSig = document.getElementById('footer-sig');
+      if (footerSig) {
+        const sigObs = new IntersectionObserver((entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              footerSig.classList.add('is-drawn');
+              sigObs.unobserve(footerSig);
+            }
+          });
+        }, { threshold: 0.3 });
+        sigObs.observe(footerSig);
+      }
+
+      // Guided cinematic auto-scroll tour ("Assistir") + violin sync
+      const tourToggle = document.getElementById('tour-toggle');
+      const tourLabel = document.getElementById('tour-label');
+      let tourActive = false;
+      let tourRAF = null;
+
+      function stopTour() {
+        tourActive = false;
+        if (tourRAF) {
+          cancelAnimationFrame(tourRAF);
+          tourRAF = null;
+        }
+        if (tourToggle) {
+          tourToggle.classList.remove('is-running');
+          tourToggle.setAttribute('aria-pressed', 'false');
+        }
+        if (tourLabel) tourLabel.textContent = 'Assistir';
+      }
+
+      function runTourStep() {
+        if (!tourActive) return;
+        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (window.scrollY >= maxY - 2) {
+          stopTour();
+          return;
+        }
+        window.scrollBy(0, window.innerWidth < 768 ? 1.55 : 1.9);
+        tourRAF = requestAnimationFrame(runTourStep);
+      }
+
+      if (tourToggle) {
+        tourToggle.addEventListener('click', () => {
+          if (tourActive) {
+            stopTour();
+            return;
+          }
+          tourActive = true;
+          tourToggle.classList.add('is-running');
+          tourToggle.setAttribute('aria-pressed', 'true');
+          if (tourLabel) tourLabel.textContent = 'Pausar';
+          if (violinAudio && violinAudio.paused) {
+            violinAudio.volume = 0;
+            violinAudio.play().then(() => {
+              if (musicToggle) {
+                musicToggle.classList.add('is-playing');
+                musicToggle.setAttribute('aria-pressed', 'true');
+              }
+              if (musicLabel) musicLabel.textContent = 'Violino';
+              fadeAudioTo(0.45);
+            }).catch(() => {});
+          }
+          tourRAF = requestAnimationFrame(runTourStep);
+        });
+        window.addEventListener('wheel', () => { if (tourActive) stopTour(); }, { passive: true });
+        window.addEventListener('touchmove', () => { if (tourActive) stopTour(); }, { passive: true });
+      }
 
       loadCinemaMural();
 
