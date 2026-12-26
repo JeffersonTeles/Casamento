@@ -99,11 +99,13 @@
       background: linear-gradient(
         118deg,
         transparent 18%,
-        rgba(255, 255, 255, 0.42) 38%,
-        rgba(255, 255, 255, 0.06) 52%,
+        rgba(255, 255, 255, 0.46) 38%,
+        rgba(255, 255, 255, 0.08) 52%,
         transparent 68%
       );
-      opacity: 0.75;
+      transform: translate3d(var(--glass-sheen, 0%), 0, 0);
+      opacity: 0.78;
+      will-change: transform;
     }
     .gift-card-3d {
       background: linear-gradient(145deg, rgba(255, 255, 255, 0.84) 0%, rgba(255, 255, 255, 0.56) 52%, rgba(247, 242, 232, 0.7) 100%);
@@ -1422,12 +1424,34 @@
       background: var(--champagne);
       border: 1px solid var(--border-soft);
     }
+    .cd-cell {
+      padding: 1.1rem 0.5rem;
+      border-radius: 1.1rem;
+      background: var(--champagne);
+      border: 1px solid var(--border-soft);
+      perspective: 520px;
+    }
     .cd-num {
       font-family: 'Cormorant Garamond', Georgia, serif;
       font-size: clamp(2.15rem, 5vw, 3.25rem);
       font-weight: 600;
       color: var(--vinho);
       line-height: 1;
+      display: inline-block;
+      transform-style: preserve-3d;
+      will-change: transform, opacity;
+    }
+    .cd-num.is-flipping {
+      animation: cdFlip3D 0.46s var(--ease-cine);
+    }
+    @keyframes cdFlip3D {
+      0% { transform: rotateX(-78deg) translateY(-4px); opacity: 0.35; }
+      55% { transform: rotateX(14deg) translateY(0); opacity: 1; }
+      100% { transform: rotateX(0deg) translateY(0); opacity: 1; }
+    }
+    .hero-split {
+      display: inline-block;
+      will-change: transform, opacity;
     }
     .cd-label {
       margin-top: 0.45rem;
@@ -1922,8 +1946,8 @@
     <section id="cena-abertura" class="scene" aria-label="Abertura">
       <div class="hero-top cine-reveal in-view">
         <p class="date-line">06 de fevereiro de 2027 · 08h00</p>
-        <h1 class="hero-title" style="margin-top: 0.7rem;">
-          Jefferson<span class="hero-amp">&amp;</span>Beatriz
+        <h1 class="hero-title" id="hero-title" style="margin-top: 0.7rem;">
+          <span class="hero-split" id="hero-name-left">Jefferson</span><span class="hero-amp hero-split" id="hero-name-amp">&amp;</span><span class="hero-split" id="hero-name-right">Beatriz</span>
         </h1>
       </div>
 
@@ -2279,9 +2303,7 @@
   </script>
   <script type="module">
     import * as THREE from 'three';
-    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
     window.THREE = THREE;
-    window.GLTFLoader = GLTFLoader;
     window.dispatchEvent(new CustomEvent('three-ready'));
   </script>
   <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js"></script>
@@ -2970,14 +2992,32 @@
       const cdMins = document.getElementById('cd-mins');
       const cdSecs = document.getElementById('cd-secs');
 
+      const heroNameLeft = document.getElementById('hero-name-left');
+      const heroNameRight = document.getElementById('hero-name-right');
+      const heroNameAmp = document.getElementById('hero-name-amp');
+      const secAberturaEl = document.getElementById('cena-abertura');
+
+      function setCdValue(el, val) {
+        if (!el) return;
+        const next = String(val).padStart(2, '0');
+        if (el.textContent !== next) {
+          el.textContent = next;
+          if (!reducedMotion && el.textContent !== '--') {
+            el.classList.remove('is-flipping');
+            void el.offsetWidth;
+            el.classList.add('is-flipping');
+          }
+        }
+      }
+
       function updateCountdown() {
         const rawDiff = weddingTime - Date.now();
         const diff = Math.max(0, rawDiff);
         const days = Math.floor(diff / 86400000);
-        cdDays.textContent = String(days).padStart(2, '0');
-        cdHours.textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
-        cdMins.textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
-        cdSecs.textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+        setCdValue(cdDays, days);
+        setCdValue(cdHours, Math.floor((diff % 86400000) / 3600000));
+        setCdValue(cdMins, Math.floor((diff % 3600000) / 60000));
+        setCdValue(cdSecs, Math.floor((diff % 60000) / 1000));
 
         const cdEyebrow = document.getElementById('cd-eyebrow');
         const cdTitle = document.getElementById('cd-title');
@@ -3384,6 +3424,27 @@
         const pct = clamp(scrollY / metrics.docMax, 0, 1);
         if (progressRail) {
           progressRail.style.transform = 'scaleX(' + pct.toFixed(4) + ')';
+        }
+
+        // Glass sheen parallax sliding smoothly across frosted cards with scroll
+        if (!reducedMotion) {
+          const sheenOffset = (Math.sin(pct * Math.PI * 6) * 28).toFixed(1) + '%';
+          document.documentElement.style.setProperty('--glass-sheen', sheenOffset);
+        }
+
+        // Kinetic split on hero title ("Jefferson" <- | & | -> "Beatriz")
+        if (!reducedMotion && secAberturaEl && heroNameLeft && heroNameRight) {
+          const abTop = secAberturaEl.offsetTop;
+          const kp = clamp((scrollY - (abTop - metrics.vh * 0.15)) / (metrics.vh * 0.65), 0, 1);
+          const dist = kp * (metrics.vw < 640 ? 46 : 95);
+          const op = (1 - kp * 0.45).toFixed(3);
+          heroNameLeft.style.transform = 'translate3d(' + (-dist).toFixed(1) + 'px,0,0)';
+          heroNameRight.style.transform = 'translate3d(' + dist.toFixed(1) + 'px,0,0)';
+          heroNameLeft.style.opacity = op;
+          heroNameRight.style.opacity = op;
+          if (heroNameAmp) {
+            heroNameAmp.style.transform = 'scale(' + (1 + kp * 0.28).toFixed(3) + ')';
+          }
         }
 
         // 0. Cena das aliancas: monograma sai, legenda/coracoes/bonecos acompanham o scrub
