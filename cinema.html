@@ -4005,6 +4005,36 @@
           petals.push(m);
         }
 
+        // Scroll-velocity burst petal pool (releases 2-3 petals on fast scroll!)
+        const trailPool = [];
+        for (let i = 0; i < 18; i++) {
+          const m = new THREE.Mesh(petalGeo, i % 3 === 0 ? matGoldPetal : i % 3 === 1 ? matBlushPetal : matIvoryPetal);
+          m.visible = false;
+          m.userData = { life: 0, vx: 0, vy: 0, vz: 0, spin: 0 };
+          scene.add(m);
+          trailPool.push(m);
+        }
+        let trailCursor = 0;
+        let lastPetalScrollY = window.scrollY;
+        let lastBurstAt = 0;
+        function spawnPetalBurst(dir, intensity) {
+          const count = intensity > 45 ? 3 : 2;
+          for (let k = 0; k < count; k++) {
+            const p = trailPool[trailCursor % trailPool.length];
+            trailCursor++;
+            const s = 0.7 + Math.random() * 0.75;
+            p.scale.set(s, s, s);
+            p.position.set((Math.random() - 0.5) * 7.5, dir > 0 ? -3.4 : 3.4, 0.8 + Math.random() * 2.2);
+            p.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI);
+            p.userData.life = 1.0;
+            p.userData.vx = (Math.random() - 0.5) * 0.06;
+            p.userData.vy = (dir > 0 ? 1 : -1) * (0.045 + Math.random() * 0.055);
+            p.userData.vz = (Math.random() - 0.5) * 0.02;
+            p.userData.spin = (Math.random() - 0.5) * 0.14;
+            p.visible = true;
+          }
+        }
+
         const clinkFlare = new THREE.Sprite(new THREE.SpriteMaterial({
           map: flareTex,
           color: 0xfff5d6,
@@ -4215,6 +4245,35 @@
               p.position.y = d.baseY + Math.sin(timeSec * d.speed + d.phase) * 0.55 - t * 1.2;
               p.rotation.x += d.spin * 0.008;
               p.rotation.y += d.spin * 0.01;
+            }
+
+            // Scroll-velocity burst petal trail
+            if (!reducedMotion) {
+              const sVel = smoothScroll - lastPetalScrollY;
+              lastPetalScrollY = smoothScroll;
+              const absVel = Math.abs(sVel);
+              if (absVel > 18 && timeSec - lastBurstAt > 0.14) {
+                lastBurstAt = timeSec;
+                spawnPetalBurst(sVel > 0 ? 1 : -1, absVel);
+              }
+              for (let i = 0; i < trailPool.length; i++) {
+                const p = trailPool[i];
+                if (!p.visible) continue;
+                const d = p.userData;
+                d.life -= 0.013;
+                if (d.life <= 0) {
+                  p.visible = false;
+                  continue;
+                }
+                p.position.x += d.vx;
+                p.position.y += d.vy;
+                p.position.z += d.vz;
+                d.vy *= 0.985;
+                p.rotation.x += d.spin;
+                p.rotation.y += d.spin * 0.7;
+                const sc = Math.max(0.01, d.life * 1.05);
+                p.scale.setScalar(sc);
+              }
             }
 
             renderer.render(scene, camera);
